@@ -22,10 +22,17 @@ passes:
 
 1. `ruff check .`: lint, including the `S` (bandit) security rules
 2. `ruff format --check .`: formatting
-3. `pip-audit`: known vulnerabilities in dependencies
-4. `semgrep --config auto`: security patterns in Python, the dashboard's
+3. `mypy`: type check of the app code (`[tool.mypy]`)
+4. `pip-audit`: known vulnerabilities in dependencies
+5. `semgrep --config auto`: security patterns in Python, the dashboard's
    JS/HTML, shell and the CI workflow (needs network)
-5. `pytest tests/ --cov`: tests, with coverage of at least 95%
+6. `pytest tests/ --cov`: tests in random order, with branch coverage of
+   at least 95%
+
+CI also runs these on Python 3.11, 3.12 and 3.13, then `./mutation.sh
+--min 70` (mutation testing of the security modules, about a minute).
+Run `./mutation.sh` after changing a module in `[tool.mutmut]`
+`only_mutate`, and add tests for any survivor inside a check.
 
 `./check.sh --fix` auto-fixes lint and formatting first.
 
@@ -40,10 +47,17 @@ passes:
   version in `pyproject.toml` to the fixed release.
 - New code needs tests; keep coverage at 95% or more.
 - Mark tests by level: unmarked tests are `unit`; add
-  `@pytest.mark.integration` (TestClient, subprocess, local server) or
-  `@pytest.mark.e2e` (browser, `tests/e2e/`), plus
-  `@pytest.mark.security` for a test of a security defence. Run a group
-  with `uv run pytest -m <marker>`.
+  `@pytest.mark.integration` (TestClient, subprocess, local server, real
+  SDK over a mock transport) or `@pytest.mark.e2e` (browser,
+  `tests/e2e/`). Add type markers on top: `security` (tests a defence),
+  `property` (Hypothesis, `tests/test_properties.py`), `contract` (real
+  SDK, `tests/test_contract.py`), `accessibility` (axe-core, E2E). Run a
+  group with `uv run pytest -m <marker>`.
+- A new validator or filter for untrusted input gets a property test; a
+  change to how a provider calls its SDK gets a contract test.
+- Tests must pass in any order (pytest-randomly; reproduce with
+  `--randomly-seed=<seed>`) and within the 120 s timeout; never reset
+  shared state by relying on order.
 - E2E tests are excluded by default (`./check.sh`, CI) and run by hand
   with `./e2e.sh`; two of them call the user's real provider, so don't
   run `./e2e.sh` or `pytest -m e2e` with a real key unless asked.

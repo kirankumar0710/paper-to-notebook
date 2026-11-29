@@ -116,7 +116,7 @@
     <a class="card" href="testing.html">
       <div class="thumb"><svg viewBox="0 0 160 100" role="img" aria-label="" style="width:100%;height:100%;display:block"><rect width="160" height="100" fill="#ffffff"/><g font-family="IBM Plex Mono, monospace" font-size="8" fill="#5c6678"><text x="22" y="27">unit</text><text x="22" y="47">integration</text><text x="22" y="67">e2e</text><text x="22" y="87">security</text></g><rect x="78" y="20" width="62" height="9" rx="4.5" fill="#2456c9"/><rect x="78" y="40" width="23" height="9" rx="4.5" fill="#0f766e"/><rect x="78" y="60" width="4" height="9" rx="2" fill="#b45309"/><rect x="78" y="80" width="22" height="9" rx="4.5" fill="#9f1239"/></svg></div>
       <h2>Tests</h2>
-      <p>The 462 tests by level (unit, integration, E2E browser, run by hand) and the security marker: how to run each group, what each file covers, which tests guard which defence, and how to add a test.</p>
+      <p>The 521 tests by level (unit, integration, E2E browser, run by hand) and type (security, property-based, contract, accessibility), plus mutation testing, random order, mypy and the Python matrix: how to run each group, what each found, and how to add a test.</p>
       <span class="file">testing.html</span>
     </a>
     </nav>
@@ -128,7 +128,7 @@
       <li><a href="../README.md">README</a>: setup, running the server, providers, the run check and configuration</li>
       <li><a href="../.claude/skills/paper-notebook-ui-design/SKILL.md">UI design guidelines</a>: colours, spacing and panel rules for the dashboard</li>
       <li><a href="../.claude/skills/security-hardening/SKILL.md">Security hardening skill</a>: threat model, checklist for new code, triage rules and the manual review</li>
-      <li><a href="../tests/">tests/</a>: the test suite; <code>uv run pytest -m unit</code>, <code>integration</code>, <code>e2e</code> or <code>security</code></li>
+      <li><a href="../tests/">tests/</a>: the test suite; <code>uv run pytest -m unit</code>, <code>integration</code>, <code>security</code>, <code>property</code> or <code>contract</code></li>
       <li><a href="../CLAUDE.md">CLAUDE.md</a>: checks to run before committing (<code>./check.sh</code>)</li>
     </ul>
   </section>

@@ -15,6 +15,7 @@ conversions run at once.
 
 from __future__ import annotations
 
+import re
 from functools import lru_cache
 from typing import Any
 from urllib.parse import urlsplit
@@ -54,17 +55,22 @@ CSP = (
 )
 CSP_DOCS = "frame-ancestors 'none'"
 DOCS_PATHS = ("/docs", "/redoc")
+# What a host name or IP address can contain (IPv6 without its brackets).
+# Anything else, e.g. "x .example.com", which would otherwise match
+# "*.example.com", is not a host at all.
+_HOST_NAME = re.compile(r"[a-z0-9._:-]+")
 
 
 def hostname(host_header: str | None) -> str:
     """The host name in a ``Host`` header, without port or IPv6 brackets,
-    lower-cased; "" if there is none."""
+    lower-cased; "" if there is none or it is not a valid host name."""
     if not host_header:
         return ""
     try:
-        return (urlsplit(f"//{host_header}").hostname or "").lower()
+        name = (urlsplit(f"//{host_header}").hostname or "").lower()
     except ValueError:
         return ""
+    return name if _HOST_NAME.fullmatch(name) else ""
 
 
 def is_loopback_host(host_header: str | None) -> bool:

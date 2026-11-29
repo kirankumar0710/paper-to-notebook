@@ -5,10 +5,30 @@ import os
 from collections import Counter
 
 import pytest
+from hypothesis import HealthCheck, settings
+
+# Property tests (tests/test_properties.py): no per-example deadline, as a
+# busy CI runner makes timing flaky; 200 generated inputs per test.
+settings.register_profile(
+    "default",
+    deadline=None,
+    max_examples=200,
+    suppress_health_check=[HealthCheck.too_slow],
+)
+settings.load_profile("default")
 
 LEVELS = {"unit", "integration", "e2e"}
-# Order of the per-type summary line (security is on top of a level).
-TYPES = ("unit", "integration", "e2e", "security")
+# Order of the per-type summary line: the levels, then the type markers
+# that go on top of a level (see pyproject.toml).
+TYPES = (
+    "unit",
+    "integration",
+    "e2e",
+    "security",
+    "property",
+    "contract",
+    "accessibility",
+)
 
 _types = {}  # test id -> its type markers
 _outcomes = {}  # test id -> "passed" / "failed" / "skipped"

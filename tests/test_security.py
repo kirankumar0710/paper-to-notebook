@@ -50,6 +50,8 @@ def _post(test_client, path, **headers):
         {"Origin": "http://testserver:3000"},
         # Sandboxed iframes and some redirects send "null".
         {"Origin": "null"},
+        # Malformed (found by a property test): refused, not a 500.
+        {"Origin": "http://["},
     ],
 )
 @pytest.mark.integration
@@ -132,6 +134,11 @@ def real_hosts(monkeypatch):
         ("", ""),
         (None, ""),
         ("[bad", ""),
+        # Not host names (found by a property test): refused, so they
+        # cannot match a "*.example.com" pattern.
+        (" ", ""),
+        ("x .example.com", ""),
+        ("ex\u00e4mple.com", ""),
     ],
 )
 def test_hostname_parsing(header, name):
@@ -145,12 +152,37 @@ def test_hostname_parsing(header, name):
         ("rebind.attacker.example", security.LOOPBACK_HOSTS, False),
         ("a.example.com", frozenset({"*.example.com"}), True),
         ("example.com.evil", frozenset({"*.example.com"}), False),
+        ("x .example.com", frozenset({"*.example.com"}), False),
+        # Found by mutation testing: "*.example.com" must not match a
+        # name that only ends in "example.com", nor the bare domain.
+        ("evilexample.com", frozenset({"*.example.com"}), False),
+        ("example.com", frozenset({"*.example.com"}), False),
         ("anything", frozenset({"*"}), True),
         ("", frozenset({"*"}), False),
     ],
 )
 def test_host_allowed(host, allowed, expected):
     assert security.host_allowed(host, allowed) is expected
+
+
+# Found by mutation testing: nothing checked this directly, though the run
+# check's DNS rebinding guard relies on it.
+@pytest.mark.parametrize(
+    ("host", "expected"),
+    [
+        ("localhost:8000", True),
+        ("127.0.0.1", True),
+        ("[::1]:8000", True),
+        ("LOCALHOST", True),
+        ("rebind.attacker.example", False),
+        ("localhost.attacker.example", False),
+        ("127.0.0.1.nip.io", False),
+        ("", False),
+        (None, False),
+    ],
+)
+def test_is_loopback_host(host, expected):
+    assert security.is_loopback_host(host) is expected
 
 
 def test_allowed_hosts_from_config(caplog):

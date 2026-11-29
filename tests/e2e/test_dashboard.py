@@ -3,7 +3,9 @@
 Run them with ``./e2e.sh`` (or ``uv run pytest -m e2e``); they are left out
 of ``./check.sh`` and CI.
 
-- The dashboard tests use a scripted model: no key, no cost.
+- The dashboard tests use a scripted model: no key, no cost. Two of them
+  (``accessibility``) run axe-core on every tab, before and after a
+  conversion, against WCAG 2.2 level A and AA.
 - The two conversion tests use the real provider named by ``PROVIDER``,
   with its key from the environment (``./e2e.sh`` asks for both), and the
   example paper ``example/non-linear activation functions.pdf``. Without a
@@ -29,6 +31,7 @@ import uvicorn
 
 import api.main as api_main
 import api.routes.convert as convert_route
+import api.routes.download as download_route
 import sources.arxiv as arxiv
 from providers import LLMProvider, ProviderError, ProviderSettings
 from providers.base import Progress
@@ -102,8 +105,14 @@ def _free_port():
 
 
 @pytest.fixture
-def start_server():
-    """Start the real app on a free 127.0.0.1 port; returns its URL."""
+def start_server(monkeypatch):
+    """Start the real app on a free 127.0.0.1 port; returns its URL.
+
+    Each test's server starts with an empty Download list, as a freshly
+    started server does (the list lives in the process, so it would
+    otherwise keep the notebooks of tests that ran before).
+    """
+    monkeypatch.setattr(download_route, "_saved_notebooks", {})
     servers = []
 
     def start():
@@ -285,10 +294,65 @@ def test_scripted_conversion_passes_the_guards(page):
     page.set_input_files("#file", str(EXAMPLE_PDF))
     page.click("#submit")
     expect(page.locator("#download-link")).to_be_visible(timeout=15_000)
-    # The list keeps every notebook this server process saved.
-    expect(page.locator("#files li").first).to_be_visible()
+    expect(page.locator("#files li")).to_have_count(1)
     assert page.evaluate("window.__csp") == []
     assert _fits_one_screen(page)
+
+
+# ---- accessibility (axe-core, scripted model, free) ------------------------
+
+# WCAG 2.0, 2.1 and 2.2 level A and AA: what most accessibility policies
+# and laws ask for.
+WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]
+TABS = ("upload", "config", "download", "output", "metrics", "mcp")
+
+
+def _axe_violations(page):
+    """Run axe-core on the page; one line per rule broken, with where."""
+    from axe_playwright_python.sync_playwright import Axe
+
+    # Axe is injected with page.evaluate (DevTools), which the CSP allows.
+    results = Axe().run(
+        page,
+        options={
+            "runOnly": {"type": "tag", "values": WCAG_TAGS},
+            "resultTypes": ["violations"],
+        },
+    )
+    return [
+        f"{rule['id']} ({rule['impact']}): {rule['help']} at "
+        + ", ".join(str(node["target"]) for node in rule["nodes"][:5])
+        for rule in results.response["violations"]
+    ]
+
+
+def _every_tab_is_accessible(page):
+    problems = {}
+    for tab in TABS:
+        page.click(f"#tab-{tab}")
+        expect(page.locator(f"#tab-{tab}")).to_have_attribute(
+            "aria-selected", "true"
+        )
+        if found := _axe_violations(page):
+            problems[tab] = found
+    assert problems == {}, json.dumps(problems, indent=2)
+
+
+@pytest.mark.accessibility
+def test_every_tab_meets_wcag_aa(page):
+    _every_tab_is_accessible(page)
+    assert page.evaluate("window.__csp") == []
+
+
+@pytest.mark.accessibility
+def test_every_tab_meets_wcag_aa_after_a_conversion(page):
+    """With content in the lists, metrics and output, not just empty
+    states."""
+    page.set_input_files("#file", str(EXAMPLE_PDF))
+    page.click("#submit")
+    expect(page.locator("#download-link")).to_be_visible(timeout=15_000)
+    _every_tab_is_accessible(page)
+    assert page.evaluate("window.__csp") == []
 
 
 # ---- conversions with the real provider ------------------------------------
@@ -304,8 +368,7 @@ def _finish_and_report(page, tmp_path, run_note, label):
         "aria-selected", "true"
     )
     expect(page.locator("#submit")).to_be_enabled()
-    # The list keeps every notebook this server process saved.
-    expect(page.locator("#files li").first).to_be_visible()
+    expect(page.locator("#files li")).to_have_count(1)
 
     with page.expect_download() as download:
         page.click("#download-link")
@@ -333,6 +396,12 @@ def _finish_and_report(page, tmp_path, run_note, label):
     assert page.evaluate("window.__csp") == []
 
 
+# Longer than CONVERSION_TIMEOUT_MS, so the browser wait fails first, with
+# a clearer message than pytest-timeout's stack dump.
+REAL_TEST_TIMEOUT = 2 * CONVERSION_TIMEOUT_MS // 1000
+
+
+@pytest.mark.timeout(REAL_TEST_TIMEOUT)
 def test_upload_example_pdf_with_real_model(real_page, tmp_path, run_note):
     real_page.set_input_files("#file", str(EXAMPLE_PDF))
     assert EXAMPLE_PDF.name in real_page.locator("#file-name").inner_text()
@@ -340,6 +409,7 @@ def test_upload_example_pdf_with_real_model(real_page, tmp_path, run_note):
     _finish_and_report(real_page, tmp_path, run_note, "upload")
 
 
+@pytest.mark.timeout(REAL_TEST_TIMEOUT)
 def test_arxiv_link_with_faked_mcp(real_page, fake_arxiv, tmp_path, run_note):
     real_page.fill("#arxiv", f"https://arxiv.org/abs/{FAKE_ARXIV_ID}")
     real_page.click("#submit")

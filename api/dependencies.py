@@ -46,7 +46,11 @@ def require_same_origin(request: Request) -> None:
     if origin is None:
         return
     host = request.headers.get("host", "")
-    if origin == "null" or urlsplit(origin).netloc != host:
+    try:
+        netloc = urlsplit(origin).netloc
+    except ValueError:  # e.g. "http://[": refuse it, don't fail with 500
+        netloc = None
+    if origin == "null" or netloc != host:
         _refuse(f"Origin: {origin}")
 
 

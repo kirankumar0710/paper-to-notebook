@@ -16,3 +16,8 @@ build/
 # "output/" also matched api/static/panels/output/, the LLM output panel)
 /output/
 .coverage
+
+# Hypothesis example database (failing inputs it found, replayed first)
+.hypothesis/
+# mutmut working copy and results
+mutants/

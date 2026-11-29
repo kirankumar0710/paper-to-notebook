@@ -202,6 +202,12 @@ class TestSafePdfUrl:
             == "https://arxiv.org/pdf/1706.03762v7"
         )
 
+    def test_https_arxiv_url_is_kept(self):
+        # Found by mutation testing: no test kept an https URL that differs
+        # from the fallback, so dropping "https" went unnoticed.
+        url = "https://export.arxiv.org/pdf/1706.03762v7"
+        assert arxiv._safe_pdf_url(url, "x") == url
+
     @pytest.mark.parametrize(
         "url", [None, 42, "https://evil.example/x.pdf", "file:///etc/passwd"]
     )

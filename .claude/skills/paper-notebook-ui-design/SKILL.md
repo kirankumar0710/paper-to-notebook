@@ -127,11 +127,17 @@ Every functional section must follow the same panel structure.
 | Primary accent | #2563EB | `--accent` |
 | Primary hover | #1D4ED8 | `--accent-hover` |
 | Main text | #1E293B | `--text` |
-| Secondary text | #64748B | `--muted` |
-| Success | #16A34A | `--ok` |
-| Warning | #D97706 | `--warn` |
-| Error | #DC2626 | `--error` |
+| Secondary text | #5B6B7F | `--muted` |
+| Success | #15803D | `--ok` |
+| Warning | #B45309 | `--warn` |
+| Error | #B91C1C | `--error` |
 | Muted background | #F1F5F9 | `--subtle` |
+
+Text colours meet WCAG AA contrast (4.5:1) on white and on every
+section tint; the `accessibility` E2E test (axe-core) checks this on
+every tab. Check a new text colour against the lightest and darkest tint
+before using it (e.g. the 500 shades of green, amber and red are too
+light for text on a tint; use 700).
 
 ### Section colours
 

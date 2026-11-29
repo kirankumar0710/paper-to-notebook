@@ -16,12 +16,12 @@
   --accent-hover: #1d4ed8;
   --accent-text: #ffffff;
   --text: #1e293b;         /* main text and panel titles */
-  --muted: #64748b;        /* secondary text */
+  --muted: #5b6b7f;        /* secondary text (4.5:1 on every tint) */
   --subtle: #f1f5f9;       /* muted backgrounds */
   --surface: #ffffff;      /* content inside a panel: tiles, logs, inputs */
-  --ok: #16a34a;           /* success */
-  --warn: #d97706;         /* warning */
-  --error: #dc2626;        /* error */
+  --ok: #15803d;           /* success (green-700, readable as text) */
+  --warn: #b45309;         /* warning (amber-700) */
+  --error: #b91c1c;        /* error (red-700) */
   /* Sequence scale (grey to the primary blue) for ordered stages, e.g. the
      Metrics stage bar. Not for status or interaction. */
   --seq-1: #cbd5e1; --seq-2: #94a3b8; --seq-3: #bfdbfe; --seq-4: #60a5fa;

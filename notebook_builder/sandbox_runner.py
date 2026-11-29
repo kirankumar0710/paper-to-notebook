@@ -98,6 +98,8 @@ def run(cells, stream):
                 # nosemgrep: exec-detected
                 exec(code, namespace)  # noqa: S102
         except BaseException as exc:  # SystemExit too: report, don't exit
+            # Skip this runner's own frame; start at the notebook's code.
+            frames = exc.__traceback__
             send(
                 stream,
                 event="error",
@@ -105,7 +107,7 @@ def run(cells, stream):
                 error=f"{type(exc).__name__}: {exc}"[:MAX_TEXT],
                 traceback="".join(
                     traceback.format_exception(
-                        type(exc), exc, exc.__traceback__.tb_next
+                        type(exc), exc, frames.tb_next if frames else None
                     )
                 )[-MAX_TEXT:],
                 output=output.getvalue()[-MAX_TEXT:],

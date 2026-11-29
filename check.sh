@@ -5,7 +5,7 @@
 #   ./check.sh --fix   auto-fix lint and formatting first, then check
 #
 # Ends with a summary: each check, what kind of check it is, its result
-# and counts (files, rules, packages, tests by type, coverage). In GitHub
+# and counts (files, rules, packages, tests by type, branch coverage). In GitHub
 # Actions the summary is also written to the run's summary page. The
 # summary is information only; pass/fail and the exit code come from the
 # checks themselves.
@@ -62,6 +62,14 @@ format_detail() {
     grep -E "files? (already formatted|would be reformatted)" "$1" | tail -1
 }
 
+types_detail() {
+    # "Success: no issues found in 36 source files" or
+    # "Found 2 errors in 1 file (checked 36 source files)"
+    grep -Eo '(no issues found|Found [0-9]+ errors? in [0-9]+ files?)' "$1" \
+        | tail -1 | sed "s/^/$(grep -Eo '[0-9]+ source files' "$1" \
+        | tail -1): /"
+}
+
 audit_detail() {
     local packages
     packages="$(cat "$logs/packages" 2>/dev/null || echo "?")"
@@ -85,7 +93,7 @@ tests_detail() {
     types="$(grep '^Tests by type: ' "$1" | tail -1 \
         | sed 's/^Tests by type: //')"
     coverage="$(grep -Eo 'Total coverage: [0-9.]+%' "$1" | tail -1 \
-        | sed 's/Total //')"
+        | sed 's/Total /branch /')"
     totals="${totals/deselected/deselected (E2E: run ./e2e.sh)}"
     echo "$totals; $types; ${coverage:-coverage not reported} (min 95%)"
 }
@@ -118,6 +126,9 @@ run "Lint (ruff check)" "Code quality + bandit security rules" \
     lint_detail uv run ruff check .
 run "Format (ruff format --check)" "Code style" \
     format_detail uv run ruff format --check .
+# The app's code, with the settings in pyproject.toml ([tool.mypy]).
+run "Type check (mypy)" "Static types" \
+    types_detail uv run mypy
 run "Dependency vulnerabilities (pip-audit)" "Known CVEs in dependencies" \
     audit_detail audit
 # Security patterns in Python, the dashboard's JS/HTML, shell and the CI
@@ -128,7 +139,8 @@ run "Dependency vulnerabilities (pip-audit)" "Known CVEs in dependencies" \
 run "Static analysis (semgrep)" "Security patterns (SAST)" \
     semgrep_detail uvx semgrep scan --config auto --error --exclude example .
 # E2E browser tests are left out (pyproject.toml); run them with ./e2e.sh.
-run "Tests (pytest + coverage)" "Unit, integration, security tests" \
+run "Tests (pytest + coverage)" \
+    "Unit, integration, security, property, contract tests" \
     tests_detail uv run pytest tests/ -v --cov
 
 # ---- summary ---------------------------------------------------------------

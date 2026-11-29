@@ -19,6 +19,8 @@ Run `./check.sh` after every change. Its security steps:
 | `ruff check .` with the `S` (bandit) rules | risky Python: `subprocess`, `exec`, hard-coded secrets, temp files, binding to all interfaces |
 | `pip-audit` | dependency versions with known CVEs (the app's packages, including indirect ones; not the run check sandbox's) |
 | `semgrep --config auto` | security patterns in Python, dashboard JS/HTML, shell and the CI workflow |
+| property tests (`pytest -m property`) | a filter or check (package specs, arXiv refs, Host/Origin, paths, filenames) bypassed by generated input |
+| `./mutation.sh` (CI) | a defence that could break without any test failing (mutants that survive inside a check) |
 
 The work is not done until it passes. Tools find patterns; the threat
 model below decides whether a finding matters here.
@@ -108,7 +110,9 @@ in place; a change that weakens one needs an explicit reason.
 
 Answer each that applies before finishing. Every test of a defence gets
 `@pytest.mark.security` (on top of its level marker), so
-`uv run pytest -m security` runs them all.
+`uv run pytest -m security` runs them all. A defence that parses
+untrusted text (a header, URL, path, package spec) also gets a property
+test in `tests/test_properties.py` that states the rule for any input.
 
 
 - **New endpoint:** Does it change state, cost money or run code? Then

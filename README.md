@@ -36,8 +36,8 @@ hardening, and automated quality and security checks.
 | Improvement | What you get |
 |---|---|
 | **Security hardening** | Other websites can't use your browser to start conversions (same-origin guard, no CORS, host allow-list against DNS rebinding); strict security headers and CSP; a cap on parallel conversions; API keys masked everywhere; the run check installs only allowed packages; arXiv downloads stay on arxiv.org. [docs/security.html](docs/security.html) |
-| **Automated checks** | `./check.sh` runs lint with security rules (ruff + bandit), formatting, a dependency vulnerability scan (pip-audit), a static security scan (Semgrep) and the tests with at least 95% coverage, then prints a colour summary. CI runs the same script, with actions pinned to commit SHAs. |
-| **Tests** | 462 tests, marked by type (unit, integration, security) and run with `pytest -m`. The tests make no API calls, apart from optional browser tests (`./e2e.sh`) that drive the real dashboard in headless Chrome, two of them with your own provider. [More](#tests), [docs/testing.html](docs/testing.html) |
+| **Automated checks** | `./check.sh` runs lint with security rules (ruff + bandit), formatting, type checking (mypy), a dependency vulnerability scan (pip-audit), a static security scan (Semgrep) and the tests with at least 95% branch coverage, then prints a colour summary. CI runs the same script on Python 3.11, 3.12 and 3.13, plus mutation testing of the security code, with actions pinned to commit SHAs. |
+| **Tests** | 521 tests, marked by level (unit, integration, E2E) and type (security, property-based, contract, accessibility) and run with `pytest -m`, in random order with a timeout. Property tests (Hypothesis) and mutation testing (mutmut) look for inputs and bugs nobody thought of; contract tests run the real Anthropic, OpenAI and Gemini SDKs offline; axe-core checks the dashboard against WCAG 2.2 AA. The tests make no API calls, apart from optional browser tests (`./e2e.sh`), two of them with your own provider. [More](#tests), [docs/testing.html](docs/testing.html) |
 | **Documentation** | [docs/index.html](docs/index.html): overview, architecture, UI architecture, security hardening and tests. |
 | **Modern tooling** | [uv](https://docs.astral.sh/uv/) for dependencies and running tools, with everything declared in `pyproject.toml`. |
 
@@ -465,31 +465,36 @@ reply, or `LOG_LEVEL=WARNING` to log only problems.
 ```bash
 uv run pytest -v --cov      # all but E2E; fails if coverage drops below 95%
 ./e2e.sh                    # E2E browser tests, by hand only (see below)
+./mutation.sh               # mutation testing of the security code (~1 min)
 ```
 
-Apart from two opt-in E2E tests, the tests use fake LLM clients, so they
-make no API calls and need no keys.
+Apart from two opt-in E2E tests, the tests use fake LLM clients or the
+real SDKs over a mock transport, so they make no API calls and need no
+keys. They run in random order (pytest-randomly; `--randomly-seed=last`
+repeats an order), each with a 120-second timeout, and coverage counts
+branches, not just lines.
 
 `./check.sh` runs everything CI runs (ruff lint with the bandit `S` rules,
-ruff format, pip-audit, Semgrep, and these tests with coverage) and ends
-with a summary: each check, its type, result, counts and time, e.g.
+ruff format, mypy, pip-audit, Semgrep, and these tests with coverage) and
+ends with a summary: each check, its type, result, counts and time, e.g.
 
 ```
-passed  Static analysis (semgrep)                   4s
-        Security patterns (SAST)
-        495 rules on 85 files: 0 findings
-passed  Tests (pytest + coverage)                  15s
-        Unit, integration, security tests
-        448 passed, 5 deselected (E2E: run ./e2e.sh); unit 328 (328 passed);
-        integration 120 (120 passed); security 113 (113 passed); coverage:
-        97.84% (min 95%)
+passed  Type check (mypy)                           1s
+        Static types
+        36 source files: no issues found
+passed  Tests (pytest + coverage)                  21s
+        Unit, integration, security, property, contract tests
+        514 passed, 7 deselected (E2E: run ./e2e.sh); unit 370 (370
+        passed); integration 144 (144 passed); security 149 (149 passed);
+        property 17 (17 passed); contract 22 (22 passed); branch coverage:
+        97.62% (min 95%)
 ```
 
 In GitHub Actions the same summary appears as a table on the run's page.
 It is information only: pass/fail and the exit code are unchanged.
 
-Every test has one level marker, and security tests have a second one, so
-you can run a group with `-m`:
+Every test has one level marker (unit, integration or e2e) and may have
+type markers on top, so you can run a group with `-m`:
 
 | Marker | What it covers | Run |
 |---|---|---|
@@ -497,10 +502,27 @@ you can run a group with `-m`:
 | `integration` | Through the FastAPI app (`TestClient`), a real subprocess (the run check's sandbox) or a local HTTP server | `uv run pytest -m integration` |
 | `e2e` | The real dashboard in headless Chrome (Playwright) against a live server (`tests/e2e/`). Not run by default, by `./check.sh` or in CI | `./e2e.sh` |
 | `security` | A security defence from [docs/security.html](docs/security.html), at any level | `uv run pytest -m security` |
+| `property` | Property-based (Hypothesis): one rule checked against hundreds of generated inputs, e.g. no kept package spec contains shell syntax, links on other hosts are always refused (`tests/test_properties.py`) | `uv run pytest -m property` |
+| `contract` | Each provider against its real SDK, offline: the network is a mock transport answering in the API's wire format, and replies are strictly validated (`tests/test_contract.py`) | `uv run pytest -m contract` |
+| `accessibility` | axe-core on every dashboard tab, before and after a conversion, against WCAG 2.2 A and AA (E2E, so by hand) | `./e2e.sh` |
 
-Markers combine, e.g. `-m "unit and not security"`. Mark a new test with `@pytest.mark.integration` or
-`@pytest.mark.e2e` (and `@pytest.mark.security` if it tests a defence);
-unknown markers are an error (`--strict-markers`).
+Markers combine, e.g. `-m "property and security"`. Mark a new test with
+`@pytest.mark.integration` or `@pytest.mark.e2e`, plus any type markers
+that apply; unknown markers are an error (`--strict-markers`).
+
+**Mutation testing.** Coverage says a line ran, not that a test would
+fail if it were wrong. `./mutation.sh` makes about 1,170 small changes to
+the security modules (`>` to `>=`, `in` to `not in`, …), runs the tests
+against each and prints the score and the changes no test noticed. CI
+runs it after the checks and fails below 70% (it is about 72%; most
+survivors are message wording).
+
+**What these found** when first added: a Host header with a space could
+match a `*.example.com` allow-list; a malformed `Origin` crashed the
+cross-site guard (500, not 403); muted text and status badges were below
+WCAG AA contrast; an E2E test depended on test order; and three security
+checks had no test that would notice them breaking. All are fixed or
+tested now; see [docs/testing.html](docs/testing.html#standards).
 
 ### E2E tests (by hand only)
 
@@ -512,9 +534,10 @@ unknown markers are an error (`--strict-markers`).
 ./e2e.sh -k arxiv    # extra arguments go to pytest
 ```
 
-- **Dashboard tests** (3) use a scripted model: no key, no cost. They check
+- **Dashboard tests** (5) use a scripted model: no key, no cost. They check
   the page loads with no CSP violations or errors, tabs work, nothing
-  scrolls at 1440×900, and a conversion gets past the security guards.
+  scrolls at 1440×900, a conversion gets past the security guards, and
+  every tab meets WCAG AA (axe-core), before and after a conversion.
 - **Real conversions** (2) use the provider you choose and
   `example/non-linear activation functions.pdf` (1 page):
   - upload the PDF and convert;
@@ -536,7 +559,7 @@ unknown markers are an error (`--strict-markers`).
   Model [claude-sonnet-5-5]:
   ```
 - **Keys:** a typed key is read without echoing, passed only to that test
-  run, and never written to a file. To run just the three free dashboard
+  run, and never written to a file. To run just the five free dashboard
   tests without a key, use `uv run pytest -m e2e`.
 - **Summary:** after the run it prints each test's result (green passed,
   red failed, yellow skipped), whether it used the scripted or the real
@@ -601,7 +624,10 @@ See [docs/testing.html](docs/testing.html) for what each file covers.
 │   ├── text_utils.py       # Safe filenames
 │   └── url_utils.py        # Split API version off base URLs
 ├── docs/                   # index.html: overview, architecture, UI, security, tests
-├── tests/                  # unit, integration, security; e2e/ for the browser
+├── tests/                  # unit, integration, security, property, contract; e2e/ for the browser
+├── check.sh                # All CI checks, with a summary
+├── e2e.sh                  # Browser tests, by hand
+├── mutation.sh             # Mutation testing of the security code
 ├── config.toml             # Provider defaults and prices (no keys)
 ├── output/                 # Saved notebooks (git-ignored)
 ├── pyproject.toml

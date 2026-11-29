@@ -443,7 +443,7 @@ async def _convert_once(
         source = paper.describe()
     else:
         assert file is not None  # noqa: S101 (type narrowing)
-        content, source_name = upload, file.filename
+        content, source_name = upload, file.filename or "paper.pdf"
         source = _upload_source(file)
     started = time.monotonic()
     capture = _Capture()

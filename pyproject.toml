@@ -27,8 +27,14 @@ dependencies = [
 dev = [
     "pytest>=7.4.0",
     "pytest-cov>=5.0",
+    "pytest-randomly>=3.15",
+    "pytest-timeout>=2.3",
+    "hypothesis>=6.100",
     "playwright>=1.49",
+    "axe-playwright-python>=0.1.9",
     "ruff>=0.1.0",
+    "mypy>=1.11",
+    "mutmut>=3.2",
 ]
 
 [tool.setuptools.packages.find]
@@ -65,20 +71,64 @@ select = [
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
-# Every test is one of unit / integration / e2e (unmarked tests are made
-# "unit" in tests/conftest.py); "security" is added on top of that.
-# Select with -m, e.g. `pytest -m unit` or `pytest -m "security"`.
+# Every test has one level: unit / integration / e2e (unmarked tests are
+# made "unit" in tests/conftest.py). Type markers go on top of the level:
+# security, property, contract, accessibility. Select with -m, e.g.
+# `pytest -m unit` or `pytest -m "property and security"`.
 # The e2e (browser) tests are left out by default, so ./check.sh and CI
 # never run them; run them by hand with ./e2e.sh (a later -m wins).
+# Tests run in random order (pytest-randomly) so no test can depend on
+# another having run first; the seed is printed at the top, and
+# `--randomly-seed=N` (or `last`) repeats an order, `-p no:randomly` turns
+# it off. Each test is stopped after `timeout` seconds (pytest-timeout) so
+# a hung subprocess cannot stall CI; slower tests set their own with
+# @pytest.mark.timeout(N).
 addopts = '--strict-markers -m "not e2e"'
+timeout = 120
 markers = [
     "unit: one function or class, no server, subprocess or network",
-    "integration: through the FastAPI app, a subprocess or a local server",
+    "integration: through the FastAPI app, a subprocess, a local server or a real SDK over a mock transport",
     "e2e: the real dashboard in headless Chrome against a live server",
     "security: tests a security defence (see docs/security.html)",
+    "property: property-based (Hypothesis): many generated inputs, one rule",
+    "contract: a provider against its real SDK and the API's wire format",
+    "accessibility: the dashboard against axe-core's WCAG rules (e2e)",
 ]
 
+[tool.mypy]
+# Type-checks the app (not tests/ or example/); run by ./check.sh.
+files = ["api", "notebook_builder", "providers", "sources", "util", "run.py"]
+python_version = "3.11"
+ignore_missing_imports = true
+check_untyped_defs = true
+no_implicit_optional = true
+strict_equality = true
+warn_redundant_casts = true
+warn_unused_ignores = true
+
+[tool.mutmut]
+# Mutation testing (./mutation.sh, and the "mutation" CI job): mutmut
+# changes the code in small ways (">" to ">=", "and" to "or", a string
+# emptied) and runs the tests against each change; a change no test
+# notices is a "survivor", a gap in what the tests check. Only the
+# modules that hold security defences are mutated, to keep runs short.
+source_paths = ["api", "notebook_builder", "providers", "sources", "util"]
+only_mutate = [
+    "notebook_builder/builder.py",
+    "sources/arxiv.py",
+    "api/security.py",
+    "api/dependencies.py",
+    "api/routes/dashboard.py",
+    "util/files.py",
+    "util/log.py",
+    "util/text_utils.py",
+]
+also_copy = ["config.toml", "example", "run.py"]
+pytest_add_cli_args = ["-p", "no:randomly", "-p", "no:cacheprovider"]
+mutate_only_covered_lines = true
+
 [tool.coverage.run]
+branch = true
 source = ["."]
 omit = ["tests/*", "venv/*"]
 
