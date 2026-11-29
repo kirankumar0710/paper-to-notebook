@@ -1,0 +1,56 @@
+# CI for the test standards: ./check.sh on every supported Python, then
+# mutation testing. Copy to .github/workflows/ci.yml and adapt branches,
+# versions and the mutation minimum. E2E tests are never run here.
+#
+# Actions are pinned to full commit SHAs (version in the comment): a tag
+# can be moved, a SHA cannot. To update, look up the release's commit:
+#   git ls-remote https://github.com/actions/checkout 'refs/tags/v4^{}'
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # Every version requires-python promises.
+        python-version: ["3.11", "3.12", "3.13"]
+
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e  # v6.8.0
+        with:
+          python-version: ${{ matrix.python-version }}
+          enable-cache: true
+          cache-dependency-glob: "pyproject.toml"
+
+      # Lint, format, mypy, pip-audit, semgrep, tests with branch coverage.
+      - name: Run all checks
+        run: ./check.sh
+
+  mutation:
+    needs: checks
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e  # v6.8.0
+        with:
+          python-version: "3.11"
+          enable-cache: true
+          cache-dependency-glob: "pyproject.toml"
+
+      # Set the minimum a few points below the first measured score.
+      - name: Mutation testing
+        run: ./mutation.sh --min 70

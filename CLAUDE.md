@@ -76,6 +76,10 @@ Run `./mutation.sh` after changing a module in `[tool.mutmut]`
 - Never log, print or hard-code API keys; use `util.log.mask_secret`.
 - Dashboard UI work (`api/static/`) follows the
   `paper-notebook-ui-design` skill.
+- Test work (writing, fixing or reviewing tests, check.sh, e2e.sh,
+  mutation.sh, coverage, CI test jobs, auditing the suite) follows the
+  `test-standards` skill; this file holds the project-specific values
+  (markers, mutated modules and minimum, real-key E2E rule).
 - Security-sensitive work (endpoints, running code or subprocesses,
   paths and downloads, API keys, fetched URLs, dashboard code showing
   server or model data, CI, dependencies, triaging findings) follows the

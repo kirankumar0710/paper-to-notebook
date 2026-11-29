@@ -1,0 +1,81 @@
+# Testing sections to merge into a project's pyproject.toml.
+# Replace the <…> placeholders; keep the comments, they explain the why.
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.4.0",
+    "pytest-cov>=5.0",
+    "pytest-randomly>=3.15",
+    "pytest-timeout>=2.3",
+    "hypothesis>=6.100",
+    "mypy>=1.11",
+    "mutmut>=3.2",
+    "ruff>=0.1.0",
+    # Only if the project has a browser UI:
+    "playwright>=1.49",
+    "axe-playwright-python>=0.1.9",
+]
+
+[tool.ruff.lint]
+select = ["E", "W", "F", "I", "B", "UP", "SIM", "S"]  # S: bandit security
+
+[tool.ruff.lint.per-file-ignores]
+# pytest uses bare asserts, and tests hold fake keys/passwords.
+"tests/**" = ["S101", "S105", "S106"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+# Every test has one level: unit / integration / e2e (unmarked tests are
+# made "unit" in tests/conftest.py). Type markers go on top of the level.
+# E2E tests are left out by default, so ./check.sh and CI never run them;
+# ./e2e.sh runs them (a later -m wins).
+# Tests run in random order (pytest-randomly): `--randomly-seed=last`
+# repeats an order, `-p no:randomly` turns it off. Each test is stopped
+# after `timeout` seconds; slow tests use @pytest.mark.timeout(N).
+addopts = '--strict-markers -m "not e2e"'
+timeout = 120
+markers = [
+    "unit: one function or class, no server, subprocess or network",
+    "integration: through the app, a subprocess, a local server or a real SDK over a mock transport",
+    "e2e: the real UI in headless Chrome against a live server",
+    "security: tests a security defence",
+    "property: property-based (Hypothesis): many generated inputs, one rule",
+    "contract: a client against its real SDK and the API's wire format",
+    "accessibility: the UI against axe-core's WCAG rules (e2e)",
+]
+
+[tool.mypy]
+files = ["<package>", "<other_package>"]  # the app's code, not tests/
+python_version = "3.11"
+ignore_missing_imports = true
+check_untyped_defs = true
+no_implicit_optional = true
+strict_equality = true
+warn_redundant_casts = true
+warn_unused_ignores = true
+
+[tool.mutmut]
+# Every package the mutated modules import (mutmut copies them).
+source_paths = ["<package>", "<other_package>"]
+# Only the modules where a silent break is costly (security defences,
+# core rules): keeps runs ~1 minute and survivors meaningful.
+only_mutate = ["<package>/security.py", "<package>/validators.py"]
+also_copy = []  # data or config files the tests read
+pytest_add_cli_args = ["-p", "no:randomly", "-p", "no:cacheprovider"]
+mutate_only_covered_lines = true
+
+[tool.coverage.run]
+branch = true
+source = ["."]
+omit = ["tests/*", "venv/*", ".venv/*"]
+
+[tool.coverage.report]
+show_missing = true
+fail_under = 95
+exclude_also = ['if __name__ == "__main__":']
+
+# .gitignore additions:
+#   .hypothesis/
+#   mutants/
+#   .coverage
