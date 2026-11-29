@@ -93,7 +93,8 @@ Each rule exists because breaking it hides bugs or wastes someone's time.
 - **Finishes within a timeout** (120 s by default). A hung subprocess
   should fail in minutes, not hold CI for hours. Slower tests (e.g. a real
   model) set their own, longer limit, and a clearer wait inside the test
-  should fail first.
+  should fail first. With `-v`, a test still running after 3 s prints
+  progress dots (elapsed time every 30 s), so slow is visibly not hung.
 - **No real secrets, no real cost, no network** outside the opt-in E2E
   tests. Use placeholder keys that look fake (`sk-…-not-a-real-key`).
   Tests that need a real key skip themselves when it is missing, so they
@@ -153,7 +154,11 @@ the function. Run the check script.
 2. Read the language pack. Copy only the templates the profile needs (no
    `e2e.sh` or browser dependencies without a UI). Where the project
    already has a file (`conftest.py`, CI workflow, lint config), merge the
-   missing parts into it rather than overwriting.
+   missing parts into it rather than overwriting. For the test runner's
+   shared setup that means all of: the default `unit` level, the
+   per-label summary, the run report for `scripts/e2e.sh`, and the
+   progress dots for slow tests (in Python, the hooks and `Heartbeat` in
+   the template `conftest.py`).
 3. Adapt the placeholders: package names, mutation scope, secrets.
 4. Run the check script. Set the coverage floor to the measured value
    (rounded down), not straight to 95%, so CI is green from the start.

@@ -19,6 +19,7 @@ its templates there; until then this table is the guide.
 | Dependency audit | pip-audit | `npm audit` / `pnpm audit` | govulncheck |
 | Random order | pytest-randomly | Vitest `--sequence.shuffle` | `go test -shuffle=on` |
 | Timeout | pytest-timeout | `testTimeout` | `-timeout` |
+| Progress for slow tests | `Heartbeat` hooks in conftest (dots with `-v`) | built in: Vitest's default reporter shows running tests | built in: `go test -v` prints `=== RUN` as each test starts |
 | Coverage (branches) | coverage.py `branch = true` | v8/istanbul branches threshold | `-covermode=atomic` (statements) |
 | E2E + accessibility | Playwright (Python) + axe-playwright-python | Playwright + @axe-core/playwright | Playwright (any) |
 | SAST | Semgrep | Semgrep | Semgrep |

@@ -11,6 +11,7 @@ paper-to-notebook; templates are in `templates/`, helper scripts in
 | Runner, labels | pytest markers, registered in `pyproject.toml`, `--strict-markers` |
 | Default `unit` | `pytest_collection_modifyitems` in `tests/conftest.py` |
 | Per-label summary | `pytest_terminal_summary` prints "Tests by type: …" |
+| Progress dots | `Heartbeat` in conftest: with `-v`, dots for a test still running after 3 s; writes with capture paused (`capturemanager.global_and_fixture_disabled()`) |
 | Random order | pytest-randomly (on by default once installed) |
 | Timeout | pytest-timeout, `timeout = 120`; `@pytest.mark.timeout(N)` per test |
 | Coverage | pytest-cov, `branch = true`, `fail_under = 95` |

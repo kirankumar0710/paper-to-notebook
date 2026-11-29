@@ -30,6 +30,7 @@ is for you.
 | **Levels** | Every test is `unit`, `integration` or `e2e` (browser). Unlabelled tests are `unit`. |
 | **Type labels** | On top of a level: `security`, `property` (generated inputs), `contract` (real SDK, fake network), `accessibility` (WCAG checks). |
 | **Rules** | Tests pass in any order, finish within a timeout, use no real keys or money, and keep branch coverage at the project's floor. |
+| **Progress for slow tests** | In verbose runs (`scripts/check.sh`, `scripts/e2e.sh`), a test still running after 3 seconds prints a dot every 2 seconds and the elapsed time every 30 (`test_x ........... 30s .. PASSED`), so slow is visibly not hung. Built into the shared test setup: every test gets it, nothing to add per test. |
 | **`scripts/check.sh`** | Lint (with security rules), format, type check, dependency audit, Semgrep, tests with coverage, then a coloured summary. CI runs the same script. |
 | **`scripts/e2e.sh`** | Browser tests, by hand only; asks for any key it needs. Only for projects with a UI. |
 | **`scripts/mutation.sh`** | Mutation testing of the security-critical modules: shows whether the tests would notice those checks breaking. |

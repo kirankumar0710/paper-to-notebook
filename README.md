@@ -479,7 +479,13 @@ Apart from two opt-in E2E tests, the tests use fake LLM clients or the
 real SDKs over a mock transport, so they make no API calls and need no
 keys. They run in random order (pytest-randomly; `--randomly-seed=last`
 repeats an order), each with a 120-second timeout, and coverage counts
-branches, not just lines.
+branches, not just lines. With `-v`, a test still running after 3 seconds
+prints a dot every 2 seconds (and the elapsed time every 30), so a slow
+one, such as a real-model E2E conversion, doesn't look hung:
+
+```
+tests/e2e/test_dashboard.py::test_upload_example_pdf_with_real_model ............... 30s ........ PASSED
+```
 
 `scripts/check.sh` runs everything CI runs (ruff lint with the bandit `S` rules,
 ruff format, mypy, pip-audit, Semgrep, and these tests with coverage) and

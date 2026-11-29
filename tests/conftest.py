@@ -2,6 +2,8 @@
 
 import json
 import os
+import threading
+import time
 from collections import Counter
 
 import pytest
@@ -51,8 +53,108 @@ def pytest_collection_modifyitems(items):
         _types[item.nodeid] = [t for t in TYPES if t in names]
 
 
+# ---- progress dots for slow tests ------------------------------------------
+
+
+class Heartbeat:
+    """Dots while a slow test runs, so it doesn't look hung.
+
+    Quiet for the first ``delay`` seconds (most tests finish by then), then
+    a dot every ``interval`` seconds and the elapsed time every ``mark``
+    seconds, on the test's own line in ``-v`` output:
+
+        tests/e2e/test_dashboard.py::test_upload_… ........... 30s .. PASSED
+    """
+
+    def __init__(
+        self, write, *, delay=3.0, interval=2.0, mark=30.0, clock=None
+    ):
+        self.write = write
+        self.delay, self.interval, self.mark = delay, interval, mark
+        self.clock = clock or time.monotonic
+        self._stop = threading.Event()
+        self._thread = threading.Thread(target=self._run, daemon=True)
+
+    def start(self):
+        self._started = self.clock()
+        self._thread.start()
+        return self
+
+    def stop(self):
+        self._stop.set()
+        self._thread.join(timeout=5)
+        if self._dotted:  # a space before pytest's PASSED/FAILED
+            self.write(" ")
+
+    _dotted = False
+
+    def _run(self):
+        if self._stop.wait(self.delay):
+            return
+        self._dotted = True
+        next_mark = self.mark
+        while True:
+            self.write(".")
+            elapsed = self.clock() - self._started
+            if elapsed >= next_mark:
+                self.write(f" {int(next_mark)}s ")
+                next_mark += self.mark
+            if self._stop.wait(self.interval):
+                return
+
+
+_heartbeat = {}  # "config": pytest's config; "current": the running one
+
+
+def pytest_configure(config):
+    _heartbeat["config"] = config
+
+
+def pytest_runtest_logstart(nodeid, location):
+    """Start the dots, only in verbose output (-v), where each test has its
+    own line; in the default output a dot means a passed test."""
+    config = _heartbeat.get("config")
+    if config is None or config.get_verbosity() <= 0:
+        return
+    # Looked up here, not in pytest_configure: the terminal reporter is
+    # registered after conftest files are configured.
+    reporter = config.pluginmanager.get_plugin("terminalreporter")
+    if reporter is None:
+        return
+    capture = config.pluginmanager.get_plugin("capturemanager")
+
+    def write(text):
+        # While a test runs, pytest captures the output; pause that for
+        # the write (as pytest-timeout and the debugger do), or the dots
+        # would land in the test's captured output instead.
+        if capture is None:
+            reporter.write(text, flush=True)
+            return
+        with capture.global_and_fixture_disabled():
+            reporter.write(text, flush=True)
+
+    _heartbeat["current"] = Heartbeat(write).start()
+
+
+def _stop_heartbeat():
+    current = _heartbeat.pop("current", None)
+    if current is not None:
+        current.stop()
+
+
+def pytest_runtest_logfinish(nodeid, location):
+    _stop_heartbeat()
+
+
+# ---- outcomes and summaries -----------------------------------------------
+
+
+# tryfirst: stop the dots before pytest prints PASSED/FAILED on that line.
+@pytest.hookimpl(tryfirst=True)
 def pytest_runtest_logreport(report):
     """Remember each test's outcome (a failure in any phase wins)."""
+    if report.when == "call" or report.outcome != "passed":
+        _stop_heartbeat()
     _durations[report.nodeid] += report.duration
     if report.skipped and isinstance(report.longrepr, tuple):
         _reasons[report.nodeid] = report.longrepr[2].removeprefix("Skipped: ")

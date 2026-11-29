@@ -1,9 +1,11 @@
 """Tests for the per-run summaries: the E2E summary printed by scripts/e2e.sh
 and the JSON report the tests write for it."""
 
+import itertools
 import json
+import time
 
-from tests.conftest import run_report
+from tests.conftest import Heartbeat, run_report
 from tests.e2e import summary
 
 REAL = "tests/e2e/test_dashboard.py::test_upload_example_pdf_with_real_model"
@@ -95,3 +97,37 @@ class TestE2ESummary:
     def test_main_without_results(self, tmp_path, capsys):
         assert summary.main([str(tmp_path / "none.json"), "a", "m"]) == 1
         assert "did not run" in capsys.readouterr().out
+
+
+class TestHeartbeat:
+    """Progress dots for slow tests (tests/conftest.py)."""
+
+    def _run(self, seconds, **options):
+        written = []
+        beat = Heartbeat(written.append, **options).start()
+        time.sleep(seconds)
+        beat.stop()
+        assert not beat._thread.is_alive()
+        return "".join(written)
+
+    def test_fast_test_prints_nothing(self):
+        assert self._run(0.01, delay=1.0) == ""
+
+    def test_slow_test_prints_dots_after_the_delay(self):
+        out = self._run(0.2, delay=0.02, interval=0.02)
+        assert out.startswith(".") and out.endswith(". ")
+        assert set(out) == {" ", "."}
+        assert out.count(".") >= 3
+
+    def test_elapsed_time_every_mark(self):
+        # A clock that moves 10 s per reading: marks at 30 s, 60 s, …
+        ticks = itertools.count(0, 10)
+        out = self._run(
+            0.2,
+            delay=0.0,
+            interval=0.02,
+            mark=30.0,
+            clock=lambda: next(ticks),
+        )
+        assert " 30s " in out and " 60s " in out
+        assert out.index(" 30s ") < out.index(" 60s ")
