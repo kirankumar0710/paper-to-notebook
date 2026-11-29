@@ -1,4 +1,4 @@
-# CI for the test standards: ./check.sh on every supported Python, then
+# CI for the test standards: scripts/check.sh on every supported Python, then
 # mutation testing. Copy to .github/workflows/ci.yml and adapt branches,
 # versions and the mutation minimum. E2E tests are never run here.
 #
@@ -35,7 +35,7 @@ jobs:
 
       # Lint, format, mypy, pip-audit, semgrep, tests with branch coverage.
       - name: Run all checks
-        run: ./check.sh
+        run: scripts/check.sh
 
   mutation:
     needs: checks
@@ -53,4 +53,4 @@ jobs:
 
       # Set the minimum a few points below the first measured score.
       - name: Mutation testing
-        run: ./mutation.sh --min 70
+        run: scripts/mutation.sh --min 70

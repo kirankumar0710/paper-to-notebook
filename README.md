@@ -36,8 +36,8 @@ hardening, and automated quality and security checks.
 | Improvement | What you get |
 |---|---|
 | **Security hardening** | Other websites can't use your browser to start conversions (same-origin guard, no CORS, host allow-list against DNS rebinding); strict security headers and CSP; a cap on parallel conversions; API keys masked everywhere; the run check installs only allowed packages; arXiv downloads stay on arxiv.org. [docs/security.html](docs/security.html) |
-| **Automated checks** | `./check.sh` runs lint with security rules (ruff + bandit), formatting, type checking (mypy), a dependency vulnerability scan (pip-audit), a static security scan (Semgrep) and the tests with at least 95% branch coverage, then prints a colour summary. CI runs the same script on Python 3.11, 3.12 and 3.13, plus mutation testing of the security code, with actions pinned to commit SHAs. |
-| **Tests** | 521 tests, marked by level (unit, integration, E2E) and type (security, property-based, contract, accessibility) and run with `pytest -m`, in random order with a timeout. Property tests (Hypothesis) and mutation testing (mutmut) look for inputs and bugs nobody thought of; contract tests run the real Anthropic, OpenAI and Gemini SDKs offline; axe-core checks the dashboard against WCAG 2.2 AA. The tests make no API calls, apart from optional browser tests (`./e2e.sh`), two of them with your own provider. [More](#tests), [docs/testing.html](docs/testing.html) |
+| **Automated checks** | `scripts/check.sh` runs lint with security rules (ruff + bandit), formatting, type checking (mypy), a dependency vulnerability scan (pip-audit), a static security scan (Semgrep) and the tests with at least 95% branch coverage, then prints a colour summary. CI runs the same script on Python 3.11, 3.12 and 3.13, plus mutation testing of the security code, with actions pinned to commit SHAs. |
+| **Tests** | 521 tests, marked by level (unit, integration, E2E) and type (security, property-based, contract, accessibility) and run with `pytest -m`, in random order with a timeout. Property tests (Hypothesis) and mutation testing (mutmut) look for inputs and bugs nobody thought of; contract tests run the real Anthropic, OpenAI and Gemini SDKs offline; axe-core checks the dashboard against WCAG 2.2 AA. The tests make no API calls, apart from optional browser tests (`scripts/e2e.sh`), two of them with your own provider. [More](#tests), [docs/testing.html](docs/testing.html) |
 | **Documentation** | [docs/index.html](docs/index.html): overview, architecture, UI architecture, security hardening and tests. |
 | **Modern tooling** | [uv](https://docs.astral.sh/uv/) for dependencies and running tools, with everything declared in `pyproject.toml`. |
 
@@ -463,10 +463,17 @@ reply, or `LOG_LEVEL=WARNING` to log only problems.
 ## Tests
 
 ```bash
+scripts/check.sh            # every check CI runs, with a summary
 uv run pytest -v --cov      # all but E2E; fails if coverage drops below 95%
-./e2e.sh                    # E2E browser tests, by hand only (see below)
-./mutation.sh               # mutation testing of the security code (~1 min)
+scripts/e2e.sh              # E2E browser tests, by hand only (see below)
+scripts/mutation.sh         # mutation testing of the security code (~1 min)
 ```
+
+The scripts are in `scripts/` and run from any folder. The `Makefile` has
+short aliases for the same commands: `make check`, `make fix`, `make
+test`, `make unit`, `make e2e`, `make mutation` and `make run`
+(`make help` lists them; pass extra arguments with
+`ARGS="-k arxiv"`).
 
 Apart from two opt-in E2E tests, the tests use fake LLM clients or the
 real SDKs over a mock transport, so they make no API calls and need no
@@ -474,7 +481,7 @@ keys. They run in random order (pytest-randomly; `--randomly-seed=last`
 repeats an order), each with a 120-second timeout, and coverage counts
 branches, not just lines.
 
-`./check.sh` runs everything CI runs (ruff lint with the bandit `S` rules,
+`scripts/check.sh` runs everything CI runs (ruff lint with the bandit `S` rules,
 ruff format, mypy, pip-audit, Semgrep, and these tests with coverage) and
 ends with a summary: each check, its type, result, counts and time, e.g.
 
@@ -484,7 +491,7 @@ passed  Type check (mypy)                           1s
         36 source files: no issues found
 passed  Tests (pytest + coverage)                  21s
         Unit, integration, security, property, contract tests
-        514 passed, 7 deselected (E2E: run ./e2e.sh); unit 370 (370
+        514 passed, 7 deselected (E2E: run scripts/e2e.sh); unit 370 (370
         passed); integration 144 (144 passed); security 149 (149 passed);
         property 17 (17 passed); contract 22 (22 passed); branch coverage:
         97.62% (min 95%)
@@ -500,18 +507,18 @@ type markers on top, so you can run a group with `-m`:
 |---|---|---|
 | `unit` | One function or class; no server, subprocess or network. Tests without a level marker are made `unit` in `tests/conftest.py`. | `uv run pytest -m unit` |
 | `integration` | Through the FastAPI app (`TestClient`), a real subprocess (the run check's sandbox) or a local HTTP server | `uv run pytest -m integration` |
-| `e2e` | The real dashboard in headless Chrome (Playwright) against a live server (`tests/e2e/`). Not run by default, by `./check.sh` or in CI | `./e2e.sh` |
+| `e2e` | The real dashboard in headless Chrome (Playwright) against a live server (`tests/e2e/`). Not run by default, by `scripts/check.sh` or in CI | `scripts/e2e.sh` |
 | `security` | A security defence from [docs/security.html](docs/security.html), at any level | `uv run pytest -m security` |
 | `property` | Property-based (Hypothesis): one rule checked against hundreds of generated inputs, e.g. no kept package spec contains shell syntax, links on other hosts are always refused (`tests/test_properties.py`) | `uv run pytest -m property` |
 | `contract` | Each provider against its real SDK, offline: the network is a mock transport answering in the API's wire format, and replies are strictly validated (`tests/test_contract.py`) | `uv run pytest -m contract` |
-| `accessibility` | axe-core on every dashboard tab, before and after a conversion, against WCAG 2.2 A and AA (E2E, so by hand) | `./e2e.sh` |
+| `accessibility` | axe-core on every dashboard tab, before and after a conversion, against WCAG 2.2 A and AA (E2E, so by hand) | `scripts/e2e.sh` |
 
 Markers combine, e.g. `-m "property and security"`. Mark a new test with
 `@pytest.mark.integration` or `@pytest.mark.e2e`, plus any type markers
 that apply; unknown markers are an error (`--strict-markers`).
 
 **Mutation testing.** Coverage says a line ran, not that a test would
-fail if it were wrong. `./mutation.sh` makes about 1,170 small changes to
+fail if it were wrong. `scripts/mutation.sh` makes about 1,170 small changes to
 the security modules (`>` to `>=`, `in` to `not in`, …), runs the tests
 against each and prints the score and the changes no test noticed. CI
 runs it after the checks and fails below 70% (it is about 72%; most
@@ -527,11 +534,11 @@ tested now; see [docs/testing.html](docs/testing.html#standards).
 ### E2E tests (by hand only)
 
 `pyproject.toml` leaves the `e2e` tests out of every default run, so
-`./check.sh` and CI never run them. Run them with:
+`scripts/check.sh` and CI never run them. Run them with:
 
 ```bash
-./e2e.sh             # provider, key and model: from the env, else asks
-./e2e.sh -k arxiv    # extra arguments go to pytest
+scripts/e2e.sh             # provider, key and model: from the env, else asks
+scripts/e2e.sh -k arxiv    # extra arguments go to pytest
 ```
 
 - **Dashboard tests** (5) use a scripted model: no key, no cost. They check
@@ -546,7 +553,7 @@ tested now; see [docs/testing.html](docs/testing.html#standards).
     but the real lookup code runs and the MCP log tab fills in.
 
   Each records its tokens and cost (never a pass/fail).
-- **Provider and key:** `./e2e.sh` checks the environment first:
+- **Provider and key:** `scripts/e2e.sh` checks the environment first:
   `PROVIDER`, then that provider's key (e.g. `ANTHROPIC_API_KEY`), then
   `PROVIDER_MODEL`. It reports each one it finds (the key only as
   "found", never shown) and asks for each one missing. If no provider or
@@ -625,9 +632,11 @@ See [docs/testing.html](docs/testing.html) for what each file covers.
 │   └── url_utils.py        # Split API version off base URLs
 ├── docs/                   # index.html: overview, architecture, UI, security, tests
 ├── tests/                  # unit, integration, security, property, contract; e2e/ for the browser
-├── check.sh                # All CI checks, with a summary
-├── e2e.sh                  # Browser tests, by hand
-├── mutation.sh             # Mutation testing of the security code
+├── scripts/
+│   ├── check.sh            # All CI checks, with a summary
+│   ├── e2e.sh              # Browser tests, by hand
+│   └── mutation.sh         # Mutation testing of the security code
+├── Makefile                # Short aliases: make check, make e2e, … (make help)
 ├── config.toml             # Provider defaults and prices (no keys)
 ├── output/                 # Saved notebooks (git-ignored)
 ├── pyproject.toml

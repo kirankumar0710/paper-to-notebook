@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # End-to-end tests: the real UI in headless Chrome. Run by hand only;
-# ./check.sh and CI leave them out.
+# scripts/check.sh and CI leave them out.
 #
-#   ./e2e.sh            settings from the environment, asking for any
+#   scripts/e2e.sh            settings from the environment, asking for any
 #                       that is not set
-#   ./e2e.sh -k login   extra arguments go to pytest
+#   scripts/e2e.sh -k login   extra arguments go to pytest
 #
 # Adapt REQUIRED and SECRETS to the project. Each variable found is
 # reported (a secret only as "found", never shown); each one missing is
@@ -13,7 +13,8 @@
 # test run, through its environment, and never written to a file.
 
 set -uo pipefail
-cd "$(dirname "$0")"
+# Run from the repo root (this script lives in scripts/).
+cd "$(dirname "$0")/.."
 
 # Variables the real E2E tests need, and which of them are secret.
 REQUIRED=(PROVIDER PROVIDER_API_KEY)

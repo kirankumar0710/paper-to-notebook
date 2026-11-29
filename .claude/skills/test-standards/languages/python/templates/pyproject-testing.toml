@@ -28,8 +28,8 @@ testpaths = ["tests"]
 pythonpath = ["."]
 # Every test has one level: unit / integration / e2e (unmarked tests are
 # made "unit" in tests/conftest.py). Type markers go on top of the level.
-# E2E tests are left out by default, so ./check.sh and CI never run them;
-# ./e2e.sh runs them (a later -m wins).
+# E2E tests are left out by default, so scripts/check.sh and CI never run them;
+# scripts/e2e.sh runs them (a later -m wins).
 # Tests run in random order (pytest-randomly): `--randomly-seed=last`
 # repeats an order, `-p no:randomly` turns it off. Each test is stopped
 # after `timeout` seconds; slow tests use @pytest.mark.timeout(N).

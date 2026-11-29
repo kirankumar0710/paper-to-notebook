@@ -1,4 +1,4 @@
-"""Tests for the per-run summaries: the E2E summary printed by ./e2e.sh
+"""Tests for the per-run summaries: the E2E summary printed by scripts/e2e.sh
 and the JSON report the tests write for it."""
 
 import json

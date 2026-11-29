@@ -160,7 +160,7 @@
     <div class="layers">
       <div class="layer unit"><span class="when">Default · no decorator</span><h3><code>unit</code></h3><p>One function or class, with fakes for everything around it. No server, subprocess or network. Tests without a level marker are marked <code>unit</code> in <code>tests/conftest.py</code>.</p></div>
       <div class="layer integ"><span class="when"><code>@pytest.mark.integration</code></span><h3><code>integration</code></h3><p>Several parts together: requests through the FastAPI app (<code>TestClient</code>, with all middleware), the run check's real sandbox subprocess, or a real local HTTP server.</p></div>
-      <div class="layer e2e"><span class="when"><code>@pytest.mark.e2e</code></span><h3><code>e2e</code></h3><p>The real dashboard in headless Chrome (Playwright) against a live server, the way a user uses it. In <code>tests/e2e/</code>. Never run by default, by <code>./check.sh</code> or in CI; run with <code>./e2e.sh</code>.</p></div>
+      <div class="layer e2e"><span class="when"><code>@pytest.mark.e2e</code></span><h3><code>e2e</code></h3><p>The real dashboard in headless Chrome (Playwright) against a live server, the way a user uses it. In <code>tests/e2e/</code>. Never run by default, by <code>scripts/check.sh</code> or in CI; run with <code>scripts/e2e.sh</code>.</p></div>
     </div>
     <p>Type markers go on top of a level, and combine with it: <code>-m "unit and security"</code>, <code>-m "property and security"</code>.</p>
     <div class="layers">
@@ -176,16 +176,17 @@
     <div class="table"><table>
       <thead><tr><th>Command</th><th>Runs</th></tr></thead>
       <tbody>
-        <tr><td><code>./check.sh</code></td><td>Every test except E2E, with branch coverage, after lint, format, mypy, pip-audit and Semgrep. This is what CI runs.</td></tr>
+        <tr><td><code>scripts/check.sh</code></td><td>Every test except E2E, with branch coverage, after lint, format, mypy, pip-audit and Semgrep. This is what CI runs.</td></tr>
+        <tr><td><code>make check</code>, <code>make unit</code>, …</td><td>Short aliases for the same commands (<code>make help</code> lists them; extra arguments with <code>ARGS="…"</code>). The scripts are in <code>scripts/</code> and run from any folder.</td></tr>
         <tr><td><code>uv run pytest</code></td><td>All 514 tests except E2E (left out by default in <code>pyproject.toml</code>)</td></tr>
         <tr><td><code>uv run pytest -m unit</code></td><td>370 unit tests (about 1 second)</td></tr>
         <tr><td><code>uv run pytest -m integration</code></td><td>144 integration tests</td></tr>
-        <tr><td><code>./e2e.sh</code></td><td>The 7 browser tests; takes provider, key and model from the environment or asks (see §5)</td></tr>
+        <tr><td><code>scripts/e2e.sh</code></td><td>The 7 browser tests; takes provider, key and model from the environment or asks (see §5)</td></tr>
         <tr><td><code>uv run pytest -m security</code></td><td>149 security tests, at every level (plus 1 in E2E)</td></tr>
         <tr><td><code>uv run pytest -m property</code></td><td>17 property-based tests</td></tr>
         <tr><td><code>uv run pytest -m contract</code></td><td>22 contract tests</td></tr>
-        <tr><td><code>uv run pytest -m accessibility</code></td><td>The 2 accessibility tests (browser; also run by <code>./e2e.sh</code>)</td></tr>
-        <tr><td><code>./mutation.sh</code></td><td>Mutation testing of the security modules, with the score and survivors (about a minute; §6)</td></tr>
+        <tr><td><code>uv run pytest -m accessibility</code></td><td>The 2 accessibility tests (browser; also run by <code>scripts/e2e.sh</code>)</td></tr>
+        <tr><td><code>scripts/mutation.sh</code></td><td>Mutation testing of the security modules, with the score and survivors (about a minute; §6)</td></tr>
         <tr><td><code>uv run pytest --randomly-seed=last</code></td><td>Repeats the last random test order, to reproduce an order-dependent failure (§7)</td></tr>
         <tr><td><code>uv run pytest --co -q -m security</code></td><td>Lists the tests in a group without running them</td></tr>
       </tbody>
@@ -241,9 +242,9 @@
 
   <section id="e2e">
     <h2>5. The E2E browser tests</h2>
-    <p><code>tests/e2e/test_dashboard.py</code> runs the real app (all middleware, the real page) on a free <code>127.0.0.1</code> port in a background thread, and Playwright opens it at 1440×900. <code>pyproject.toml</code> leaves these tests out of every default run, so <code>./check.sh</code> and CI never run them; run them by hand:</p>
-    <pre><code>./e2e.sh             # provider, key and model: from the env, else asks
-./e2e.sh -k arxiv    # extra arguments go to pytest</code></pre>
+    <p><code>tests/e2e/test_dashboard.py</code> runs the real app (all middleware, the real page) on a free <code>127.0.0.1</code> port in a background thread, and Playwright opens it at 1440×900. <code>pyproject.toml</code> leaves these tests out of every default run, so <code>scripts/check.sh</code> and CI never run them; run them by hand:</p>
+    <pre><code>scripts/e2e.sh             # provider, key and model: from the env, else asks
+scripts/e2e.sh -k arxiv    # extra arguments go to pytest</code></pre>
     <div class="table"><table>
       <thead><tr><th>Test</th><th>Model</th><th>Checks</th></tr></thead>
       <tbody>
@@ -257,9 +258,9 @@
       </tbody>
     </table></div>
     <ul>
-      <li><strong>Provider and key:</strong> <code>./e2e.sh</code> checks the environment first: <code>PROVIDER</code>, then that provider's key (e.g. <code>ANTHROPIC_API_KEY</code>), then <code>PROVIDER_MODEL</code>. It reports each one it finds (the key only as "found", never shown) and asks for each one missing; a typed key is hidden, passed only to that test run, and never written to a file or logged in full.</li>
+      <li><strong>Provider and key:</strong> <code>scripts/e2e.sh</code> checks the environment first: <code>PROVIDER</code>, then that provider's key (e.g. <code>ANTHROPIC_API_KEY</code>), then <code>PROVIDER_MODEL</code>. It reports each one it finds (the key only as "found", never shown) and asks for each one missing; a typed key is hidden, passed only to that test run, and never written to a file or logged in full.</li>
       <li><strong>No provider or no key given:</strong> it exits without running anything. To run only the five free dashboard tests without a key, use <code>uv run pytest -m e2e</code>; the two real conversions then skip.</li>
-      <li><strong>Summary:</strong> after the run, <code>./e2e.sh</code> prints a summary (green passed, red failed, yellow skipped): each test with its result, scripted or real model, and time; for each real conversion a line like <code>provider : anthropic  model: claude-sonnet-5-5: 8,028 tokens, cost $0.04, 13 cells</code>; then the test counts and the total tokens and cost. The tests write their results to a temporary JSON file (<code>TEST_REPORT_JSON</code>, via the <code>run_note</code> fixture) that the summary reads.</li>
+      <li><strong>Summary:</strong> after the run, <code>scripts/e2e.sh</code> prints a summary (green passed, red failed, yellow skipped): each test with its result, scripted or real model, and time; for each real conversion a line like <code>provider : anthropic  model: claude-sonnet-5-5: 8,028 tokens, cost $0.04, 13 cells</code>; then the test counts and the total tokens and cost. The tests write their results to a temporary JSON file (<code>TEST_REPORT_JSON</code>, via the <code>run_note</code> fixture) that the summary reads.</li>
       <li><strong>Cost:</strong> taken from the Metrics tab; information only, it never fails a test. To keep it low, the script suggests a cheaper model (e.g. <code>claude-sonnet-5-5</code>), uses standard speed for Claude, and the example paper is one page.</li>
       <li><strong>Browser:</strong> the installed Google Chrome, else Playwright's Chromium (<code>uv run playwright install chromium</code>); without either the tests are skipped.</li>
       <li><strong>CSP probe:</strong> a script added before the page loads records every <code>securitypolicyviolation</code>; the tests require none.</li>
@@ -295,11 +296,11 @@
     <div class="found"><b>Found:</b> the Anthropic and OpenAI SDKs now use <code>httpx2</code>, not <code>httpx</code>, for custom clients, and the OpenAI reply type requires fields (<code>cache_write_tokens</code>) a hand-made fake would leave out. Mocks would never have shown either.</div>
 
     <h3>Accessibility tests (axe-core)</h3>
-    <p>Two E2E tests run <a href="https://github.com/dequelabs/axe-core">axe-core</a> (via <code>axe-playwright-python</code>) on each of the dashboard's six tabs, before and after a conversion, against WCAG 2.0, 2.1 and 2.2 levels A and AA. axe is injected through DevTools, so the page's CSP stays as it is and the CSP probe still sees no violations. They need a browser, so they run with <code>./e2e.sh</code>, not in CI.</p>
+    <p>Two E2E tests run <a href="https://github.com/dequelabs/axe-core">axe-core</a> (via <code>axe-playwright-python</code>) on each of the dashboard's six tabs, before and after a conversion, against WCAG 2.0, 2.1 and 2.2 levels A and AA. axe is injected through DevTools, so the page's CSP stays as it is and the CSP probe still sees no violations. They need a browser, so they run with <code>scripts/e2e.sh</code>, not in CI.</p>
     <div class="found"><b>Found:</b> secondary text (<code>--muted</code> <code>#64748b</code>) was 4.37:1 on the blue panel tint and 4.33:1 on violet, under AA's 4.5:1, and the green "ok" badges in Configuration were 3.0:1. The tokens are now <code>#5b6b7f</code> (5:1 on every tint) and the 700 shades of green, amber and red; the UI design skill records the rule.</div>
 
     <h3>Mutation testing (mutmut)</h3>
-    <p>Coverage says a line ran, not that a test would fail if it were wrong. <code>./mutation.sh</code> uses <a href="https://mutmut.readthedocs.io/">mutmut</a> to make about 1,170 small changes to the modules that hold security defences (<code>&gt;</code> to <code>&gt;=</code>, <code>in</code> to <code>not in</code>, a string emptied; the list is in <code>[tool.mutmut]</code> in <code>pyproject.toml</code>) and runs the tests that cover each one. A change no test notices is a survivor. It prints the score and survivors by function (<code>uv run mutmut show NAME</code> shows one), and CI fails below 70%.</p>
+    <p>Coverage says a line ran, not that a test would fail if it were wrong. <code>scripts/mutation.sh</code> uses <a href="https://mutmut.readthedocs.io/">mutmut</a> to make about 1,170 small changes to the modules that hold security defences (<code>&gt;</code> to <code>&gt;=</code>, <code>in</code> to <code>not in</code>, a string emptied; the list is in <code>[tool.mutmut]</code> in <code>pyproject.toml</code>) and runs the tests that cover each one. A change no test notices is a survivor. It prints the score and survivors by function (<code>uv run mutmut show NAME</code> shows one), and CI fails below 70%.</p>
     <p>The score is about 72%. Most survivors are harmless, e.g. the wording of a log line or error message, or a header name in another case (headers are case-insensitive). The ones inside a check matter:</p>
     <div class="found"><b>Found:</b> <code>*.example.com</code> could have matched <code>evilexample.com</code> (<code>pattern[2:]</code> instead of <code>[1:]</code>), and <code>is_loopback_host</code>, which the run check's DNS rebinding guard relies on, could have been inverted, with no test failing. Both now have tests, as does keeping an HTTPS arXiv PDF URL.</div>
   </section>
@@ -310,16 +311,16 @@
       <li><strong>Random order</strong> (pytest-randomly): tests run in a new order each time, so no test can rely on another having run first. The seed is printed at the top; <code>--randomly-seed=last</code> repeats it and <code>-p no:randomly</code> turns it off. <em>Found:</em> an E2E test that only passed when it ran before the conversion tests (see §5).</li>
       <li><strong>Timeouts</strong> (pytest-timeout): each test is stopped after 120 seconds (<code>timeout</code> in <code>pyproject.toml</code>), so a hung run-check subprocess fails in minutes instead of holding CI for hours. Slower tests set their own with <code>@pytest.mark.timeout(N)</code>.</li>
       <li><strong>Branch coverage:</strong> coverage counts both sides of every <code>if</code>, not just lines, so <code>if a or b:</code> needs a test for each. Still at least 95%.</li>
-      <li><strong>Type checking</strong> (mypy, in <code>./check.sh</code>): the app's code (not tests) with <code>check_untyped_defs</code>, <code>strict_equality</code> and no implicit <code>Optional</code>; settings in <code>[tool.mypy]</code>. <em>Found:</em> a possibly-<code>None</code> upload filename and traceback.</li>
-      <li><strong>Python versions:</strong> CI runs <code>./check.sh</code> on Python 3.11, 3.12 and 3.13, every version <code>requires-python</code> promises.</li>
+      <li><strong>Type checking</strong> (mypy, in <code>scripts/check.sh</code>): the app's code (not tests) with <code>check_untyped_defs</code>, <code>strict_equality</code> and no implicit <code>Optional</code>; settings in <code>[tool.mypy]</code>. <em>Found:</em> a possibly-<code>None</code> upload filename and traceback.</li>
+      <li><strong>Python versions:</strong> CI runs <code>scripts/check.sh</code> on Python 3.11, 3.12 and 3.13, every version <code>requires-python</code> promises.</li>
     </ul>
   </section>
 
   <section id="fakes">
     <h2>8. Fakes, isolation and the only real API calls</h2>
     <ul>
-      <li><strong>Models:</strong> fake providers (<code>FakeProvider</code>, <code>RepairProvider</code>, <code>ScriptedModel</code>) or fake vendor clients return fixed replies; the contract tests run the real SDKs against a mock transport. So no test in <code>./check.sh</code> or CI calls Anthropic, Gemini or OpenAI, and none needs a key.</li>
-      <li><strong>The only real API calls:</strong> the two E2E conversions, run by hand with <code>./e2e.sh</code>. Their fixture (<code>real_server</code>) skips the test when no provider or key is set, so they can never run, or fail, by accident.</li>
+      <li><strong>Models:</strong> fake providers (<code>FakeProvider</code>, <code>RepairProvider</code>, <code>ScriptedModel</code>) or fake vendor clients return fixed replies; the contract tests run the real SDKs against a mock transport. So no test in <code>scripts/check.sh</code> or CI calls Anthropic, Gemini or OpenAI, and none needs a key.</li>
+      <li><strong>The only real API calls:</strong> the two E2E conversions, run by hand with <code>scripts/e2e.sh</code>. Their fixture (<code>real_server</code>) skips the test when no provider or key is set, so they can never run, or fail, by accident.</li>
       <li><strong>arXiv:</strong> the MCP server and arxiv.org are always replaced with fakes (<code>FakeSession</code>, <code>httpx.MockTransport</code>), even in the E2E arXiv test, whose fake (<code>fake_arxiv</code>) returns the example PDF while the real lookup code runs.</li>
       <li><strong>Output folder:</strong> an autouse fixture saves notebooks to a temporary folder, never the real <code>output/</code>.</li>
       <li><strong>Host check:</strong> <code>TestClient</code> sends <code>Host: testserver</code>, which is allowed in tests only; the real allow-list is tested in <code>test_security.py</code>.</li>
@@ -334,7 +335,7 @@
       <li>Pick the level: nothing for a unit test; <code>@pytest.mark.integration</code> if it uses <code>TestClient</code>, a subprocess or a local server; <code>@pytest.mark.e2e</code> for a browser. Mark a whole class or module (<code>pytestmark = pytest.mark.e2e</code>) when all its tests share a level.</li>
       <li>Add type markers: <code>@pytest.mark.security</code> if it tests a defence; <code>property</code> for a Hypothesis test, <code>contract</code> for a real-SDK test, <code>accessibility</code> for an axe check. A new validator or filter for untrusted input should get a property test too. For a new endpoint that changes state or costs money, add a test that a cross-site request gets 403 before any work (see the security-hardening skill).</li>
       <li>Use a fake model. A browser test that needs a real model takes the <code>real_server</code> fixture (it skips without a provider), uses the example PDF, and prints its cost rather than asserting it. Never put a key in a test.</li>
-      <li>Run <code>./check.sh</code>.</li>
+      <li>Run <code>scripts/check.sh</code>.</li>
     </ol>
     <pre><code>import pytest
 
@@ -348,14 +349,14 @@ def test_new_endpoint_refuses_cross_site(client):
   <section id="ci">
     <h2>10. Coverage and CI</h2>
     <ul>
-      <li><code>./check.sh</code> runs every test with branch coverage and fails below 95% (currently 97.6%).</li>
+      <li><code>scripts/check.sh</code> runs every test with branch coverage and fails below 95% (currently 97.6%).</li>
       <li>CI (<code>.github/workflows/ci.yml</code>) runs on every push and pull request to <code>dev-ver-5.0</code>:
         <ul>
-          <li><code>checks</code>: <code>./check.sh</code> on Python 3.11, 3.12 and 3.13: lint, format, mypy, pip-audit, Semgrep, and the unit, integration, security, property and contract tests.</li>
-          <li><code>mutation</code>: after <code>checks</code> passes, <code>./mutation.sh --min 70</code>, with the score and survivors on the run's summary page.</li>
+          <li><code>checks</code>: <code>scripts/check.sh</code> on Python 3.11, 3.12 and 3.13: lint, format, mypy, pip-audit, Semgrep, and the unit, integration, security, property and contract tests.</li>
+          <li><code>mutation</code>: after <code>checks</code> passes, <code>scripts/mutation.sh --min 70</code>, with the score and survivors on the run's summary page.</li>
         </ul>
         E2E and accessibility tests never run in CI; they need a browser and, for two of them, your API key.</li>
-      <li>Before committing, run <code>./check.sh</code>; while working, a quick <code>uv run pytest -m unit</code> is enough. Run <code>./e2e.sh</code> after dashboard changes.</li>
+      <li>Before committing, run <code>scripts/check.sh</code>; while working, a quick <code>uv run pytest -m unit</code> is enough. Run <code>scripts/e2e.sh</code> after dashboard changes.</li>
     </ul>
   </section>
 </div>

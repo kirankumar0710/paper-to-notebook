@@ -20,7 +20,7 @@ paper-to-notebook; templates are in `templates/`, helper scripts in
 | Lint, format | ruff with the `S` (bandit) rules; ruff format |
 | Audit | `uvx pip-audit` on `uv export` output |
 | SAST | `uvx semgrep scan --config auto` |
-| Mutation | mutmut 3 (`[tool.mutmut]`), `./mutation.sh` |
+| Mutation | mutmut 3 (`[tool.mutmut]`), `scripts/mutation.sh` |
 | E2E | Playwright sync API, `channel="chrome"` then Chromium |
 | Accessibility | axe-playwright-python (`Axe().run(page, options=…)`) |
 | Package manager | uv: `uv sync --extra dev`, `uv run <tool>` |
@@ -31,13 +31,16 @@ paper-to-notebook; templates are in `templates/`, helper scripts in
 |---|---|---|
 | `pyproject-testing.toml` | merge into `pyproject.toml` | package names, mutated modules, coverage floor |
 | `conftest.py` | `tests/conftest.py` | add the project's isolation fixtures at the end |
-| `check.sh` | project root | step list if the project lacks a tool (e.g. no semgrep) |
-| `mutation.sh` | project root | nothing; it reads `[tool.mutmut]` |
-| `e2e.sh` | project root | `REQUIRED` / `SECRETS`; add a summary printer if useful |
+| `check.sh` | `scripts/` | step list if the project lacks a tool (e.g. no semgrep) |
+| `mutation.sh` | `scripts/` | nothing; it reads `[tool.mutmut]` |
+| `e2e.sh` | `scripts/` | `REQUIRED` / `SECRETS`; add a summary printer if useful |
 | `ci.yml` | `.github/workflows/ci.yml` | branches, Python versions, mutation minimum |
 
-Make the scripts executable (`chmod +x`). After copying, run
-`./check.sh`, fix what it finds, then `./mutation.sh` to set the minimum.
+Put the scripts in `scripts/` (each one changes to the repo root first,
+so it runs from anywhere) and make them executable (`chmod +x`). A
+`Makefile` with short aliases (`make check`, `make e2e`) is optional.
+After copying, run
+`scripts/check.sh`, fix what it finds, then `scripts/mutation.sh` to set the minimum.
 
 ## Patterns
 
@@ -80,7 +83,7 @@ them.
 ## Gotchas
 
 - A later `-m` overrides the `-m "not e2e"` in `addopts`, which is how
-  `./e2e.sh` selects E2E tests.
+  `scripts/e2e.sh` selects E2E tests.
 - Playwright `wait_for_function` uses `eval`; a strict CSP blocks it.
   Use `expect(locator)` waits.
 - Coverage drops a little when switching to branch mode; measure before

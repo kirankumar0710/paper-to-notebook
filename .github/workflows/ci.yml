@@ -35,15 +35,15 @@ jobs:
           enable-cache: true
           cache-dependency-glob: "pyproject.toml"
 
-      # Same checks as running ./check.sh locally: ruff lint, ruff
+      # Same checks as running scripts/check.sh locally: ruff lint, ruff
       # format, mypy, pip-audit, semgrep, and pytest (unit, integration,
       # security, property and contract tests) with branch coverage.
-      # E2E browser tests are not run here; see ./e2e.sh.
+      # E2E browser tests are not run here; see scripts/e2e.sh.
       - name: Run all checks
-        run: ./check.sh
+        run: scripts/check.sh
 
   # How well the tests check the security defences: small changes are
-  # made to those modules, and the tests must notice them (./mutation.sh).
+  # made to those modules, and the tests must notice them (scripts/mutation.sh).
   # Fails if the score drops below the minimum, e.g. when new code in
   # those modules comes without tests that check it.
   mutation:
@@ -61,7 +61,7 @@ jobs:
           cache-dependency-glob: "pyproject.toml"
 
       - name: Mutation testing
-        run: ./mutation.sh --min 70
+        run: scripts/mutation.sh --min 70
 
   deploy:
     needs: checks

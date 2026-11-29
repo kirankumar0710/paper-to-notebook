@@ -16,7 +16,7 @@ project's `CLAUDE.md` that changing those modules means rerunning it.
 
 ## Running
 
-`./mutation.sh` (template in the language pack) runs the tool, prints the
+`scripts/mutation.sh` (template in the language pack) runs the tool, prints the
 score (caught ÷ (caught + survived); timeouts count as caught) and the
 survivors grouped by function, writes a table to the CI summary page,
 and with `--min N` fails below N%. Results are cached in a git-ignored

@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # End-to-end tests: the real dashboard in headless Chrome. Run by hand
-# only; ./check.sh and CI leave them out.
+# only; scripts/check.sh and CI leave them out.
 #
-#   ./e2e.sh            provider, key and model from the environment,
+#   scripts/e2e.sh            provider, key and model from the environment,
 #                       asking for any that is not set
-#   ./e2e.sh -k arxiv   extra arguments go to pytest
+#   scripts/e2e.sh -k arxiv   extra arguments go to pytest
 #
 # It checks the environment first: PROVIDER, then that provider's key
 # (e.g. ANTHROPIC_API_KEY), then PROVIDER_MODEL. Each one found is
@@ -15,11 +15,13 @@
 # conversion tests use the chosen provider and the example paper
 # (example/non-linear activation functions.pdf). At the end it prints a
 # summary: each test's result and time, and for each real conversion the
-# provider, model, tokens, cost and cells, with totals. The key is read without echo, passed only to this test run
-# through its environment, and never written to a file.
+# provider, model, tokens, cost and cells, with totals. The key is read
+# without echo, passed only to this test run through its environment, and
+# never written to a file.
 
 set -uo pipefail
-cd "$(dirname "$0")"
+# Run from the repo root (this script lives in scripts/).
+cd "$(dirname "$0")/.."
 
 key_var() {
   case "$1" in

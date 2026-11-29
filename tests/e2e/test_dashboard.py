@@ -1,13 +1,13 @@
 """End-to-end tests: the real dashboard in headless Chrome.
 
-Run them with ``./e2e.sh`` (or ``uv run pytest -m e2e``); they are left out
-of ``./check.sh`` and CI.
+Run them with ``scripts/e2e.sh`` (or ``uv run pytest -m e2e``); they are
+left out of ``scripts/check.sh`` and CI.
 
 - The dashboard tests use a scripted model: no key, no cost. Two of them
   (``accessibility``) run axe-core on every tab, before and after a
   conversion, against WCAG 2.2 level A and AA.
 - The two conversion tests use the real provider named by ``PROVIDER``,
-  with its key from the environment (``./e2e.sh`` asks for both), and the
+  with its key from the environment (``scripts/e2e.sh`` asks for both), and the
   example paper ``example/non-linear activation functions.pdf``. Without a
   provider they are skipped. Each prints its token count and cost.
 - For the arXiv link, the MCP server and the PDF download are faked: the
@@ -157,12 +157,14 @@ def scripted_server(start_server, monkeypatch):
 def real_server(start_server):
     """The app with the real provider from the environment.
 
-    Skips the test when no provider or key is set (``./e2e.sh`` asks).
+    Skips the test when no provider or key is set (``scripts/e2e.sh`` asks).
     """
     try:
         get_provider()
     except (ConfigError, ProviderError) as exc:
-        pytest.skip(f"no real provider; run ./e2e.sh to choose one ({exc})")
+        pytest.skip(
+            f"no real provider; run scripts/e2e.sh to choose one ({exc})"
+        )
     return start_server()
 
 
@@ -383,7 +385,7 @@ def _finish_and_report(page, tmp_path, run_note, label):
     cost = page.locator("#m-cost").inner_text().strip()
     provider = os.environ.get("PROVIDER", "?")
     model = os.environ.get("PROVIDER_MODEL") or "model from config.toml"
-    # Noted for ./e2e.sh's summary, never asserted: the cost is
+    # Noted for scripts/e2e.sh's summary, never asserted: the cost is
     # information, not pass/fail.
     run_note(
         label=label,

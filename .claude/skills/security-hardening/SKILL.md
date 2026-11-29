@@ -5,14 +5,14 @@ description: Security review and hardening for Paper-to-Notebook. Use whenever a
 
 # Security hardening
 
-The checks themselves live in `./check.sh` (and so in CI). Run it; do not
+The checks themselves live in `scripts/check.sh` (and so in CI). Run it; do not
 copy its commands elsewhere. This skill adds what the tools cannot: this
 app's threat model, a checklist for new code, how to triage findings,
 and a manual security review that ends in a severity-rated report.
 
 ## 1. Run the checks
 
-Run `./check.sh` after every change. Its security steps:
+Run `scripts/check.sh` after every change. Its security steps:
 
 | Step | Finds |
 |---|---|
@@ -20,7 +20,7 @@ Run `./check.sh` after every change. Its security steps:
 | `pip-audit` | dependency versions with known CVEs (the app's packages, including indirect ones; not the run check sandbox's) |
 | `semgrep --config auto` | security patterns in Python, dashboard JS/HTML, shell and the CI workflow |
 | property tests (`pytest -m property`) | a filter or check (package specs, arXiv refs, Host/Origin, paths, filenames) bypassed by generated input |
-| `./mutation.sh` (CI) | a defence that could break without any test failing (mutants that survive inside a check) |
+| `scripts/mutation.sh` (CI) | a defence that could break without any test failing (mutants that survive inside a check) |
 
 The work is not done until it passes. Tools find patterns; the threat
 model below decides whether a finding matters here.
@@ -166,7 +166,7 @@ and whenever asked for a security review or report.
 
 **How:**
 
-1. Run `./check.sh` and note its results; they feed the report.
+1. Run `scripts/check.sh` and note its results; they feed the report.
 2. Map the attack surface: every route in `api/routes/` (method, who can
    call it, what it does), every subprocess, every place untrusted data
    enters (upload, arXiv, model output, config, environment).
@@ -216,7 +216,7 @@ remaining risks, settings) so it matches the code.
 
 ## 6. Before finishing
 
-- `./check.sh` passes (all five steps).
+- `scripts/check.sh` passes (all five steps).
 - For changes to endpoints or the dashboard: start the server and try the
   attack you defended against (e.g. a cross-site POST with
   `-H "Origin: https://evil.example" -H "Sec-Fetch-Site: cross-site"`

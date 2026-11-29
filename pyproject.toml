@@ -75,8 +75,8 @@ pythonpath = ["."]
 # made "unit" in tests/conftest.py). Type markers go on top of the level:
 # security, property, contract, accessibility. Select with -m, e.g.
 # `pytest -m unit` or `pytest -m "property and security"`.
-# The e2e (browser) tests are left out by default, so ./check.sh and CI
-# never run them; run them by hand with ./e2e.sh (a later -m wins).
+# The e2e (browser) tests are left out by default, so scripts/check.sh and CI
+# never run them; run them by hand with scripts/e2e.sh (a later -m wins).
 # Tests run in random order (pytest-randomly) so no test can depend on
 # another having run first; the seed is printed at the top, and
 # `--randomly-seed=N` (or `last`) repeats an order, `-p no:randomly` turns
@@ -96,7 +96,7 @@ markers = [
 ]
 
 [tool.mypy]
-# Type-checks the app (not tests/ or example/); run by ./check.sh.
+# Type-checks the app (not tests/ or example/); run by scripts/check.sh.
 files = ["api", "notebook_builder", "providers", "sources", "util", "run.py"]
 python_version = "3.11"
 ignore_missing_imports = true
@@ -107,7 +107,7 @@ warn_redundant_casts = true
 warn_unused_ignores = true
 
 [tool.mutmut]
-# Mutation testing (./mutation.sh, and the "mutation" CI job): mutmut
+# Mutation testing (scripts/mutation.sh, and the "mutation" CI job): mutmut
 # changes the code in small ways (">" to ">=", "and" to "or", a string
 # emptied) and runs the tests against each change; a change no test
 # notices is a "survivor", a gap in what the tests check. Only the

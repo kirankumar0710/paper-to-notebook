@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Mutation testing: how well the tests check the security defences.
 #
-#   ./mutation.sh              run, then print the score and survivors
-#   ./mutation.sh --min 75     also fail if the score is below 75%
+#   scripts/mutation.sh              run, then print the score and survivors
+#   scripts/mutation.sh --min 75     also fail if the score is below 75%
 #
 # mutmut changes the code in small ways (">" to ">=", "in" to "not in",
 # a string emptied) and runs the tests that cover it against each change.
@@ -16,7 +16,8 @@
 # CI runs it as the "mutation" job with --min (see ci.yml). Requires uv.
 
 set -uo pipefail
-cd "$(dirname "$0")"
+# Run from the repo root (this script lives in scripts/).
+cd "$(dirname "$0")/.."
 
 min=""
 if [[ "${1:-}" == "--min" ]]; then

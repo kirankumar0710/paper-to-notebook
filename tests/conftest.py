@@ -37,7 +37,7 @@ _reasons = {}  # test id -> why it was skipped
 # Extra facts a test reports for the run summary (e.g. the E2E tests'
 # provider, model, tokens and cost), by test id. See ``run_note``.
 RUN_NOTES = {}
-# When set, the run's results are written to this JSON file (./e2e.sh).
+# When set, the run's results are written to this JSON file (scripts/e2e.sh).
 REPORT_ENV_VAR = "TEST_REPORT_JSON"
 
 
@@ -85,7 +85,7 @@ def type_summary(types, outcomes):
 
 
 def pytest_terminal_summary(terminalreporter):
-    """Print the per-type line; ./check.sh copies it into its summary."""
+    """Print the per-type line; scripts/check.sh copies it into its summary."""
     terminalreporter.write_line(type_summary(_types, _outcomes))
 
 
@@ -94,7 +94,7 @@ def run_note(request):
     """Record facts about this test for the run summary.
 
     ``run_note(model="…", tokens="8,028")`` adds to this test's notes;
-    ./e2e.sh prints them after the run.
+    scripts/e2e.sh prints them after the run.
     """
 
     def note(**facts):
@@ -122,7 +122,7 @@ def run_report(types, outcomes, durations, reasons, notes):
 
 
 def pytest_sessionfinish(session):
-    """Write the results to $TEST_REPORT_JSON, if set (./e2e.sh)."""
+    """Write the results to $TEST_REPORT_JSON, if set (scripts/e2e.sh)."""
     path = os.environ.get(REPORT_ENV_VAR)
     if path:
         report = run_report(_types, _outcomes, _durations, _reasons, RUN_NOTES)

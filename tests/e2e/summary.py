@@ -1,4 +1,4 @@
-"""Print the summary of an E2E run (``./e2e.sh`` calls this).
+"""Print the summary of an E2E run (``scripts/e2e.sh`` calls this).
 
     python -m tests.e2e.summary REPORT_JSON PROVIDER MODEL
 

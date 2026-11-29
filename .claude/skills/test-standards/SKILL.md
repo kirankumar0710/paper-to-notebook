@@ -37,7 +37,7 @@ the same answer.
 | Look for | Signals | Decides |
 |---|---|---|
 | Language(s) | `pyproject.toml`, `package.json`, `go.mod`, file extensions | which pack(s) to read |
-| A browser UI | HTML/JS/CSS served by the app, a frontend framework, a `static/` or `templates/` folder | `e2e`, `accessibility`, `./e2e.sh`, Playwright |
+| A browser UI | HTML/JS/CSS served by the app, a frontend framework, a `static/` or `templates/` folder | `e2e`, `accessibility`, `scripts/e2e.sh`, Playwright |
 | An HTTP API | a web framework (FastAPI, Flask, Django, Express) | integration tests through the app; cross-site tests for state-changing endpoints |
 | A CLI | console scripts, `argparse`/`click`/`typer` | integration tests running the real command |
 | External APIs | SDKs or HTTP clients in the dependencies (anthropic, openai, stripe, boto3, …) | `contract` tests |
@@ -60,7 +60,7 @@ reported as "n/a", not as gaps, in an audit.
 |---|---|---|
 | `unit` | One function or class; fakes for everything around it. No server, subprocess or network. The default: an unlabelled test is a unit test. | yes |
 | `integration` | Several real parts together: the HTTP app in-process, a real subprocess, a local server, or a real third-party SDK over a mock network. | yes |
-| `e2e` | The real UI in a real (headless) browser against a live server, as a user would. | **no**: by hand (`./e2e.sh`) |
+| `e2e` | The real UI in a real (headless) browser against a live server, as a user would. | **no**: by hand (`scripts/e2e.sh`) |
 
 Labels, not folders: most source files need tests at several levels, and
 one file per feature is easier to find than one tree per level. E2E is the
@@ -112,7 +112,7 @@ Each rule exists because breaking it hides bugs or wastes someone's time.
 
 ## 4. One script runs everything CI runs
 
-`./check.sh` (template in the language pack) runs, in order: lint
+`scripts/check.sh` (template in the language pack) runs, in order: lint
 (including security rules), format check, type check, dependency audit,
 static security analysis (Semgrep), and the tests with coverage. It keeps
 going after a failure so one run reports everything, and ends with a
@@ -127,7 +127,7 @@ CI additionally runs:
   project's minimum score.
 
 CI never runs E2E: it needs a browser, and some E2E tests need the
-user's own keys. See `references/e2e-and-accessibility.md` for `./e2e.sh`.
+user's own keys. See `references/e2e-and-accessibility.md` for `scripts/e2e.sh`.
 
 ## 5. Choosing what to write
 

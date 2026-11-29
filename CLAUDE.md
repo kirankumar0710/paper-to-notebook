@@ -16,9 +16,9 @@ for the architecture; `config.toml` holds provider defaults.
 
 ## Checks: run before saying work is done
 
-Run `./check.sh` after every change. It runs the same checks as CI
-(`.github/workflows/ci.yml`), and the work is not finished until it
-passes:
+Run `scripts/check.sh` (or `make check`) after every change. It runs the
+same checks as CI (`.github/workflows/ci.yml`), and the work is not
+finished until it passes:
 
 1. `ruff check .`: lint, including the `S` (bandit) security rules
 2. `ruff format --check .`: formatting
@@ -29,12 +29,12 @@ passes:
 6. `pytest tests/ --cov`: tests in random order, with branch coverage of
    at least 95%
 
-CI also runs these on Python 3.11, 3.12 and 3.13, then `./mutation.sh
+CI also runs these on Python 3.11, 3.12 and 3.13, then `scripts/mutation.sh
 --min 70` (mutation testing of the security modules, about a minute).
-Run `./mutation.sh` after changing a module in `[tool.mutmut]`
+Run `scripts/mutation.sh` after changing a module in `[tool.mutmut]`
 `only_mutate`, and add tests for any survivor inside a check.
 
-`./check.sh --fix` auto-fixes lint and formatting first.
+`scripts/check.sh --fix` auto-fixes lint and formatting first.
 
 - Ruff rules are configured in `pyproject.toml` (`[tool.ruff.lint]`).
   Fix the code rather than changing the rules.
@@ -58,9 +58,9 @@ Run `./mutation.sh` after changing a module in `[tool.mutmut]`
 - Tests must pass in any order (pytest-randomly; reproduce with
   `--randomly-seed=<seed>`) and within the 120 s timeout; never reset
   shared state by relying on order.
-- E2E tests are excluded by default (`./check.sh`, CI) and run by hand
-  with `./e2e.sh`; two of them call the user's real provider, so don't
-  run `./e2e.sh` or `pytest -m e2e` with a real key unless asked.
+- E2E tests are excluded by default (`scripts/check.sh`, CI) and run by hand
+  with `scripts/e2e.sh`; two of them call the user's real provider, so don't
+  run `scripts/e2e.sh` or `pytest -m e2e` with a real key unless asked.
 
 ## Tooling
 

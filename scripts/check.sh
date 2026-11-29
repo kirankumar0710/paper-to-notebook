@@ -1,19 +1,20 @@
 #!/usr/bin/env bash
 # Run every check the CI pipeline runs. Use this before committing.
 #
-#   ./check.sh         run all checks, report every failure
-#   ./check.sh --fix   auto-fix lint and formatting first, then check
+#   scripts/check.sh         run all checks, report every failure
+#   scripts/check.sh --fix   auto-fix lint and formatting first, then check
 #
 # Ends with a summary: each check, what kind of check it is, its result
-# and counts (files, rules, packages, tests by type, branch coverage). In GitHub
-# Actions the summary is also written to the run's summary page. The
-# summary is information only; pass/fail and the exit code come from the
-# checks themselves.
+# and counts (files, rules, packages, tests by type, branch coverage). In
+# GitHub Actions the summary is also written to the run's summary page.
+# The summary is information only; pass/fail and the exit code come from
+# the checks themselves.
 #
 # Requires uv: https://docs.astral.sh/uv/
 
 set -uo pipefail
-cd "$(dirname "$0")"
+# Run from the repo root (this script lives in scripts/).
+cd "$(dirname "$0")/.."
 
 fix=false
 [[ "${1:-}" == "--fix" ]] && fix=true
@@ -94,7 +95,7 @@ tests_detail() {
         | sed 's/^Tests by type: //')"
     coverage="$(grep -Eo 'Total coverage: [0-9.]+%' "$1" | tail -1 \
         | sed 's/Total /branch /')"
-    totals="${totals/deselected/deselected (E2E: run ./e2e.sh)}"
+    totals="${totals/deselected/deselected (E2E: run scripts/e2e.sh)}"
     echo "$totals; $types; ${coverage:-coverage not reported} (min 95%)"
 }
 
@@ -138,7 +139,7 @@ run "Dependency vulnerabilities (pip-audit)" "Known CVEs in dependencies" \
 # reason on the line before it.
 run "Static analysis (semgrep)" "Security patterns (SAST)" \
     semgrep_detail uvx semgrep scan --config auto --error --exclude example .
-# E2E browser tests are left out (pyproject.toml); run them with ./e2e.sh.
+# E2E browser tests are left out (pyproject.toml); run scripts/e2e.sh.
 run "Tests (pytest + coverage)" \
     "Unit, integration, security, property, contract tests" \
     tests_detail uv run pytest tests/ -v --cov

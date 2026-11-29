@@ -155,7 +155,7 @@
     <h2>1. How security is checked</h2>
     <p>Four layers, from automatic on every change to an occasional deep review. Tools catch known patterns; people (or Claude) catch design problems. The wildcard CORS setting, for example, was flagged by a tool, but it only became serious once the run check existed, which only a review could see.</p>
     <div class="layers">
-      <div class="layer"><span class="when">Every change · CI</span><h3><code>./check.sh</code></h3><p>Ruff lint with the <code>S</code> (bandit) security rules, formatting, <code>pip-audit</code> for vulnerable dependencies, <code>semgrep --config auto</code> for security patterns in Python, the dashboard's JS/HTML, shell and CI, and the tests (95% coverage). CI runs the same script, and a failure blocks the build.</p></div>
+      <div class="layer"><span class="when">Every change · CI</span><h3><code>scripts/check.sh</code></h3><p>Ruff lint with the <code>S</code> (bandit) security rules, formatting, <code>pip-audit</code> for vulnerable dependencies, <code>semgrep --config auto</code> for security patterns in Python, the dashboard's JS/HTML, shell and CI, and the tests (95% coverage). CI runs the same script, and a failure blocks the build.</p></div>
       <div class="layer"><span class="when">New or changed code</span><h3>security-hardening skill</h3><p>Claude Code loads it for endpoints, subprocesses, paths, keys, fetched URLs, dashboard code, CI and dependencies. It holds this app's threat model, a checklist for new code, and rules for triaging findings.</p></div>
       <div class="layer"><span class="when">Before committing a feature</span><h3><code>/security-review</code></h3><p>Claude Code's built-in review of <em>pending</em> changes. It's interactive, so it isn't in CI. Run it before committing larger features.</p></div>
       <div class="layer"><span class="when">Before a release or deploy</span><h3>Manual security review</h3><p>Section 5 of the skill: map the attack surface, review OWASP Top 10, secrets, input validation, rate limiting, CORS, headers and prompt injection, test each against a running server, and write a report with severity levels.</p></div>
@@ -355,7 +355,7 @@
   <section id="keeping">
     <h2>14. Keeping it this way</h2>
     <ol>
-      <li>Run <code>./check.sh</code> after every change; CI enforces it. Fix findings rather than silencing them. Annotate only intended behaviour or false positives, one line at a time, with a reason. Never use blanket ignores or <code>--no-verify</code>.</li>
+      <li>Run <code>scripts/check.sh</code> after every change; CI enforces it. Fix findings rather than silencing them. Annotate only intended behaviour or false positives, one line at a time, with a reason. Never use blanket ignores or <code>--no-verify</code>.</li>
       <li>For new endpoints, subprocesses, file handling, fetched URLs, key handling or dashboard code, follow the <code>security-hardening</code> skill's checklist. In particular, a new POST endpoint needs <code>require_same_origin</code>, a test that a cross-site request gets 403, and, if it's costly, a conversion slot.</li>
       <li>Run <code>/security-review</code> on pending changes before committing larger features.</li>
       <li>Do a manual security review (the skill's section 5) before any deploy or release, and update this page with the results.</li>

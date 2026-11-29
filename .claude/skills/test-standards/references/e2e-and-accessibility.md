@@ -19,7 +19,7 @@ default**, so the check script and CI never run them.
   tokens without asserting on them. Remote lookups they don't need to
   test (e.g. a search server) are faked to return the same small input.
 
-### `./e2e.sh`
+### `scripts/e2e.sh`
 
 Runs the E2E tests by hand. It checks the environment for each required
 setting (provider, its key, model), reports each one found (a key only as

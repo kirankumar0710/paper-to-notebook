@@ -30,9 +30,9 @@ is for you.
 | **Levels** | Every test is `unit`, `integration` or `e2e` (browser). Unlabelled tests are `unit`. |
 | **Type labels** | On top of a level: `security`, `property` (generated inputs), `contract` (real SDK, fake network), `accessibility` (WCAG checks). |
 | **Rules** | Tests pass in any order, finish within a timeout, use no real keys or money, and keep branch coverage at the project's floor. |
-| **`./check.sh`** | Lint (with security rules), format, type check, dependency audit, Semgrep, tests with coverage, then a coloured summary. CI runs the same script. |
-| **`./e2e.sh`** | Browser tests, by hand only; asks for any key it needs. Only for projects with a UI. |
-| **`./mutation.sh`** | Mutation testing of the security-critical modules: shows whether the tests would notice those checks breaking. |
+| **`scripts/check.sh`** | Lint (with security rules), format, type check, dependency audit, Semgrep, tests with coverage, then a coloured summary. CI runs the same script. |
+| **`scripts/e2e.sh`** | Browser tests, by hand only; asks for any key it needs. Only for projects with a UI. |
+| **`scripts/mutation.sh`** | Mutation testing of the security-critical modules: shows whether the tests would notice those checks breaking. |
 | **CI** | `check.sh` on every supported language version, then mutation testing with a minimum score. |
 
 Which parts a project gets depends on what it is (see §4): a library gets
@@ -93,11 +93,11 @@ For a new project, or one whose tests don't follow the standard yet.
    - `.gitignore` entries.
 
    Files that already exist are **merged into**, not replaced.
-5. **Runs `./check.sh`** for a baseline and fixes what the tools report
+5. **Runs `scripts/check.sh`** for a baseline and fixes what the tools report
    (lint, format, type errors).
 6. **Sets the coverage floor at today's measured coverage** (rounded
    down), so CI is green from the start instead of failing at 95%.
-7. **Runs `./mutation.sh`** and sets the CI minimum a few points below the
+7. **Runs `scripts/mutation.sh`** and sets the CI minimum a few points below the
    score.
 8. **Reports the baseline:** each check's result, coverage, mutation
    score, and the untested areas, and suggests [writing tests for
@@ -125,7 +125,7 @@ For a codebase with few tests, after set-up.
    4. the UI: E2E tests, if the project has one.
 
    **You confirm** the plan (or reorder it).
-3. **Writes one batch,** runs `./check.sh` until it passes, and stops so
+3. **Writes one batch,** runs `scripts/check.sh` until it passes, and stops so
    you can review it as its own change.
 4. **Raises the coverage floor** to the new measured value.
 5. **Repeats** with the next batch until the target (95% by default).
@@ -155,7 +155,7 @@ Or simply ask for the change "with tests".
    | a bug fix | a test that fails without the fix |
 
 3. Reuses existing fakes and fixtures; names tests after the behaviour.
-4. Runs `./check.sh`, and `./mutation.sh` if a mutation-tested module
+4. Runs `scripts/check.sh`, and `scripts/mutation.sh` if a mutation-tested module
    changed.
 
 ### Audit the tests
@@ -222,20 +222,20 @@ Edit it by hand if it is wrong; the skill follows what is written there.
 
 | Command | Runs |
 |---|---|
-| `./check.sh` | everything CI runs; ends with a summary |
-| `./check.sh --fix` | auto-fixes lint and formatting first |
+| `scripts/check.sh` | everything CI runs; ends with a summary |
+| `scripts/check.sh --fix` | auto-fixes lint and formatting first |
 | `uv run pytest -m unit` | the fast subset while working |
 | `uv run pytest -m "security and property"` | any combination of labels |
 | `uv run pytest --randomly-seed=last` | repeats the last test order |
-| `./e2e.sh` | browser tests (asks for keys it needs) |
-| `./mutation.sh` | mutation score and survivors |
+| `scripts/e2e.sh` | browser tests (asks for keys it needs) |
+| `scripts/mutation.sh` | mutation score and survivors |
 
 ## 6. What the skill never does
 
 - Commit, push or merge: it lists the changed files and suggests a commit
   message.
 - Put a real key in a test or a file; tests that need one skip without
-  it, and `./e2e.sh` reads keys without echoing them.
+  it, and `scripts/e2e.sh` reads keys without echoing them.
 - Run E2E or real-key tests in CI.
 - Weaken a check to make it pass: no lowered thresholds without telling
   you, no blanket ignores, no retries around flaky tests.
